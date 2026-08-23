@@ -1,4 +1,4 @@
-theme = "tokyonight+dark"
+theme = "zed_onedark"
 
 [editor]
 true-color = true
