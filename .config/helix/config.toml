@@ -2,16 +2,36 @@ theme = "tokyonight+dark"
 
 [editor]
 true-color = true
+color-modes = true
 idle-timeout = 280
 line-number = "relative"
 bufferline = "multiple"
+insert-final-newline = true
+completion-trigger-len = 1
+auto-completion = true
+auto-format = true
 
 [editor.cursor-shape]
 insert = "bar"
+normal = "block"
+select = "underline"
 
 [editor.lsp]
 display-messages = true
-display-inlay-hints = false
+display-inlay-hints = true
+auto-signature-help = true
+
+[editor.statusline]
+left = ["mode", "spinner", "file-name", "file-modification-indicator"]
+center = []
+right = ["diagnostics", "selections", "position", "file-encoding", "file-line-ending", "file-type"]
+separator = "│"
+mode.normal = "NORMAL"
+mode.insert = "INSERT"
+mode.select = "SELECT"
+
+[editor.file-picker]
+hidden = false
 
 [editor.whitespace.render]
 space = "all"
@@ -32,4 +52,13 @@ G = "goto_file_end"
 
 [keys.normal.space]
 q = ":quit"
-# w = ":write"
+w = ":write"
+
+[editor.auto-pairs]
+'(' = ')'
+'{' = '}'
+'[' = ']'
+'"' = '"'
+'`' = '`'
+'<' = '>'
+

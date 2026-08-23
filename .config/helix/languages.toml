@@ -1,7 +1,17 @@
+#-----------
+# Rust
+# ----------
+[[language]]
+name = "rust"
+formatter = { command = "rustfmt" }
+auto-format = true
+ 
 [language-server.rust-analyzer]
 command = "/home/s1ck/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rust-analyzer"
 
 [language-server.rust-analyzer.config]
+check.command = "clippy"
+cargo.features = "all"
 # inlayHints.bindingModeHints.enable = false
 # inlayHints.closingBraceHints.minLines = 10
 # inlayHints.closureReturnTypeHints.enable = "with_block"
@@ -9,13 +19,24 @@ command = "/home/s1ck/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rus
 # inlayHints.lifetimeElisionHints.enable = "skip_trivial"
 # inlayHints.typeHints.hideClosureInitialization = false
 
+[language.debugger]
+name = "lldb-dap"
+transport = "stdio"
+command = "lldb-dap"
+
+[[language.debugger.templates]]
+name = "binary"
+request = "launch"
+completion = [ { name = "binary", completion = "filename" } ]
+args = { program = "{0}" }
+
+#-----------
+# Python
+# ----------
 [[language]]
-name = "rust"
- 
-[language.auto-pairs]
-'(' = ')'
-'{' = '}'
-'[' = ']'
-'"' = '"'
-'`' = '`'
-'<' = '>'
+name = "python"
+language-servers = [ "pylsp" ]
+
+[language-server.pylsp]
+command = "pylsp"
+
