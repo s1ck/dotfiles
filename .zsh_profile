@@ -92,5 +92,6 @@ fpath=($HOME/.zsh/just-completion $fpath)
 plugins+=(gradle-completion)
 fpath=($HOME/.oh-my-zsh/plugins/gradle-completion $fpath)
 
-# fzf
-plugins+=(fzf)
+# direnv
+eval "$(direnv hook zsh)"
+#plugins+=(direnv)

@@ -125,6 +125,31 @@ function git-delete-merged-force() {
   xargs -0 git branch --delete --force
 }
 
+# List local and origin branches, most recent first, without the origin/ prefix
+function _wt_branches() {
+  git for-each-ref --sort=-committerdate --format='%(refname:short)' refs/heads refs/remotes/origin |
+    sed 's#^origin/##' | grep -vx 'origin\|HEAD' | awk '!seen[$0]++'
+}
+
+# Create a new branch off origin/master in a sibling worktree and cd into it
+function gwt() {
+  local d; d=$(git wt "$@" | tail -1) && cd "$d"
+}
+
+# Switch to an existing branch in its own worktree (reusing one if present) and cd into it.
+# Without an argument, pick the branch with fzf.
+function gswt() {
+  local b=${1:-$(_wt_branches | fzf --height 40% --reverse --prompt='branch> ' \
+    --preview 'git log --oneline --color=always -20 {} 2>/dev/null || git log --oneline --color=always -20 origin/{}')}
+  [[ -n $b ]] || return 1
+  local d; d=$(git switch-wt "$b" | tail -1) && cd "$d"
+}
+
+# `gswt **<TAB>` completion
+_fzf_complete_gswt() {
+  _fzf_complete --prompt='branch> ' -- "$@" < <(_wt_branches)
+}
+
 # https://owen.cymru/fzf-ripgrep-navigate-with-bash-faster-than-ever-before-2/
 fzf_log() {
   hash=$(git log --color=always --format="%C(auto)%h%d %s %C(black)%C(bold)%cr" "$@" | fzf --ansi | awk '{print $1}')

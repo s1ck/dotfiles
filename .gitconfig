@@ -1,355 +1,375 @@
 [alias]
+    # List all worktrees
+    wtl = worktree list
+    
+    # Print the worktree path that has the given branch checked out (empty if none)
+    wtpath = "!f() { git worktree list --porcelain | awk -v b=\"refs/heads/$1\" '/^worktree /{w=substr($0,10)} $0==\"branch \"b{print w}'; }; f"
 
-	# View abbreviated SHA, description, and history graph of the latest 20 commits
-	l = log --pretty=oneline -n 20 --graph --abbrev-commit
+    # Check out an existing local or remote branch in a sibling worktree (or print its worktree if it has one)
+    switch-wt = "!f() { set -e; d=$(git wtpath \"$1\"); if [ -n \"$d\" ]; then echo \"$d\"; exit 0; fi; main=$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\"); dir=\"$main-$(echo \"$1\" | tr / -)\"; git fetch -q origin \"$1\" 2>/dev/null || true; git worktree add \"$dir\" \"$1\"; echo \"$dir\"; }; f"
 
-	# search git log
-	sl = !zsh -c 'source $HOME/.zsh_functions && fzf_log'
+    # Short version of switch-wt
+    swt = switch-wt
 
-	# showtool, like difftool but for a single commit
+    # Create a new branch off origin/master in a sibling worktree
+    wt = "!f() { set -e; main=$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\"); dir=\"$main-$(echo \"$1\" | tr / -)\"; git fetch -q origin master; git worktree add --no-track -b \"$1\" \"$dir\" \"${2:-origin/master}\"; echo \"$dir\"; }; f"
+
+    # Remove a worktree and delete its branch if it's merged
+    wtrm = "!f() { set -e; git worktree remove \"$(git wtpath \"$1\")\"; if git merge-base --is-ancestor \"$1\" origin/master; then git branch -D \"$1\"; else echo \"kept branch $1: not merged into origin/master\"; fi; }; f"
+
+    # View abbreviated SHA, description, and history graph of the latest 20 commits
+    l = log --pretty=oneline -n 20 --graph --abbrev-commit
+
+    # search git log
+    sl = !zsh -c 'source $HOME/.zsh_functions && fzf_log'
+
+    # showtool, like difftool but for a single commit
     # required for the command above
     showtool = "!st() { rev=${1:-HEAD}; git difftool --no-prompt $rev~1 $rev; }; st $1"
 
-	# View the current working tree status using the short format / might remove the -s
-	s = status -s
+    # View the current working tree status using the short format / might remove the -s
+    s = status -s
 
-	# show the current HEAD's commit hash
-	id = log --pretty=format:'%H' -n 1
+    # show the current HEAD's commit hash
+    id = log --pretty=format:'%H' -n 1
 
-	# Initialize new empty repository
-	it = !git init && git commit -m 'root' --allow-empty
+    # Initialize new empty repository
+    it = !git init && git commit -m 'root' --allow-empty
 
-	# Show the diff between the latest commit and the current state
-	d = "!git diff-index --quiet HEAD -- || clear; git --no-pager diff --patch-with-stat"
+    # Show the diff between the latest commit and the current state
+    d = "!git diff-index --quiet HEAD -- || clear; git --no-pager diff --patch-with-stat"
 
-	# `git di $number` shows the diff between the state `$number` revisions ago and the current state
-	di = "!d() { git diff --patch-with-stat HEAD~$1; }; git diff-index --quiet HEAD -- || clear; d"
+    # `git di $number` shows the diff between the state `$number` revisions ago and the current state
+    di = "!d() { git diff --patch-with-stat HEAD~$1; }; git diff-index --quiet HEAD -- || clear; d"
 
-	# `git dt` is less to type than `git difftool`
-	dt = difftool
+    # `git dt` is less to type than `git difftool`
+    dt = difftool
 
-	# Pull in remote changes for the current repository and all its submodules
-	p = pull --recurse-submodules --autostash --rebase=interactive
+    # Pull in remote changes for the current repository and all its submodules
+    p = pull --recurse-submodules --autostash --rebase=interactive
 
-	# Fetch all remotes and delete outdated tracking branches
-	f = fetch --all --prune
+    # Fetch all remotes and delete outdated tracking branches
+    f = fetch --all --prune
 
-	# Push with force, but the Light kind
-	pff = push --force-with-lease
+    # Push with force, but the Light kind
+    pff = push --force-with-lease
 
-	# Pull changes into master without having to switch to it
-	up = "!f() { git fetch ${2-origin} ${1-master}:${1-master}; }; f"
+    # Pull changes into master without having to switch to it
+    up = "!f() { git fetch ${2-origin} ${1-master}:${1-master}; }; f"
 
-	# Clone a repository including all submodules
-	c = clone --recursive
+    # Clone a repository including all submodules
+    c = clone --recursive
 
-	# Commit all changes
-	ca = !git add -A && git commit -av
+    # Commit all changes
+    ca = !git add -A && git commit -av
 
-	# Select files to add
-	a = !"git add $(git status -s | grep -E -v '^M' | sed 's/...//' | fzf -m +s --marker='+' --header='Select files to stage' --layout=reverse)"
+    # Select files to add
+    a = !"git add $(git status -s | grep -E -v '^M' | sed 's/...//' | fzf -m +s --marker='+' --header='Select files to stage' --layout=reverse)"
 
-	# Select files to add patch-wise
-	ap = !"git status -s | grep -E -v '^M' | sed 's/...//' | fzf -m +s --marker='+' --header='Select files to stage' --layout=reverse --print0 | xargs -0 -o -n1 git hunk"
+    # Select files to add patch-wise
+    ap = !"git status -s | grep -E -v '^M' | sed 's/...//' | fzf -m +s --marker='+' --header='Select files to stage' --layout=reverse --print0 | xargs -0 -o -n1 git hunk"
 
-	# Stage hunk-wise
-	hunks = add -p
+    # Stage hunk-wise
+    hunks = add -p
 
-	# Stage single file hunk-wise, tracked it if necessary
-	hunk = "!f() { git add --intent-to-add $1; git add --patch $1; }; f"
+    # Stage single file hunk-wise, tracked it if necessary
+    hunk = "!f() { git add --intent-to-add $1; git add --patch $1; }; f"
 
-	# Remove from staging area
-	unstage = restore --staged
+    # Remove from staging area
+    unstage = restore --staged
 
-	# Cherry pick
-	cp = cherry-pick
+    # Cherry pick
+    cp = cherry-pick
 
-	# Switch to a branch, creating it if necessary
-	co = checkout -b
-	mk = checkout -b
+    # Switch to a branch, creating it if necessary
+    co = checkout -b
+    mk = checkout -b
 
-	# Just switch
-	go = checkout
-	cd = checkout
+    # Just switch
+    go = checkout
+    cd = checkout
 
-	# Show verbose output about tags, branches or remotes
-	tags = tag -l
-	branches = branch -a
-	remotes = remote -v
-	ls = !git checkout $(git for-each-ref --sort='-authordate:iso8601' --format=' %(authordate:relative)%09%(refname:short)' refs/heads | pick | cut -f2)
+    # Show verbose output about tags, branches or remotes
+    tags = tag -l
+    branches = branch -a
+    remotes = remote -v
+    ls = !git checkout $(git for-each-ref --sort='-authordate:iso8601' --format=' %(authordate:relative)%09%(refname:short)' refs/heads | pick | cut -f2)
 
-	# List aliases
-	aliases = config --get-regexp alias
+    # List aliases
+    aliases = config --get-regexp alias
 
-	# Amend the currently staged files to the latest commit
-	amend = commit --amend --reuse-message=HEAD
+    # Amend the currently staged files to the latest commit
+    amend = commit --amend --reuse-message=HEAD
 
-	# Create a new commit with all changes and the same message as the last commit
-	again = commit -a --amend --reuse-message=HEAD
+    # Create a new commit with all changes and the same message as the last commit
+    again = commit -a --amend --reuse-message=HEAD
 
-	# Change the commit message of the last commit
-	reword = commit --amend
+    # Change the commit message of the last commit
+    reword = commit --amend
 
-	# Prepare fixup for interactive rebase (fu = fix-up)
-	# Call with the commit-ish hash that is the commit to be fixed
-	fu = commit --fixup
+    # Prepare fixup for interactive rebase (fu = fix-up)
+    # Call with the commit-ish hash that is the commit to be fixed
+    fu = commit --fixup
 
-	# Start interactive rebase while automatically selecting commits
-	# that were created with `fu` for fixup at their repsective positions
-	uf = rebase --autosquash --interactive
+    # Start interactive rebase while automatically selecting commits
+    # that were created with `fu` for fixup at their repsective positions
+    uf = rebase --autosquash --interactive
 
-	# Fixup some previous commit, calling `fu $sha` and `uf $sha^`
-	fufu = "!f() { git fu ${1-HEAD} && git uf ${1-HEAD}^; }; f"
+    # Fixup some previous commit, calling `fu $sha` and `uf $sha^`
+    fufu = "!f() { git fu ${1-HEAD} && git uf ${1-HEAD}^; }; f"
 
-	# ALias for fufu
-	fixup = fufu
+    # ALias for fufu
+    fixup = fufu
 
-	# Rebase onto master
-	remaster = "!f() { git fetch ${2-origin} ${1-master}:${1-master} && git rebase --interactive ${1-master}; }; f"
+    # Rebase onto master
+    remaster = "!f() { git fetch ${2-origin} ${1-master}:${1-master} && git rebase --interactive ${1-master}; }; f"
 
-	# Rebase onto main
-	remain = "!f() { git fetch ${2-origin} ${1-main}:${1-main} && git rebase --interactive ${1-main}; }; f"
+    # Rebase onto main
+    remain = "!f() { git fetch ${2-origin} ${1-main}:${1-main} && git rebase --interactive ${1-main}; }; f"
 
-	# Credit an author on the latest commit
-	credit = "!f() { git commit --amend --author \"$1 <$2>\" -C HEAD; }; f"
+    # Credit an author on the latest commit
+    credit = "!f() { git commit --amend --author \"$1 <$2>\" -C HEAD; }; f"
 
-	# Interactive rebase with the given number of latest commits
-	reb = "!r() { git rebase -i HEAD~$1; }; r"
+    # Interactive rebase with the given number of latest commits
+    reb = "!r() { git rebase -i HEAD~$1; }; r"
 
-	# Continue directly with the rebase
-	rec = "!GIT_EDITOR=true git rebase --continue"
+    # Continue directly with the rebase
+    rec = "!GIT_EDITOR=true git rebase --continue"
 
-	# Continue directly with the cherry-pick
-	cpc = "!GIT_EDITOR=true git cherry-pick --continue"
+    # Continue directly with the cherry-pick
+    cpc = "!GIT_EDITOR=true git cherry-pick --continue"
 
-	# Remove the old tag with this name and tag the latest commit with it.
-	retag = "!r() { git tag -d $1 && git push origin :refs/tags/$1 && git tag $1; }; r"
+    # Remove the old tag with this name and tag the latest commit with it.
+    retag = "!r() { git tag -d $1 && git push origin :refs/tags/$1 && git tag $1; }; r"
 
-	# Find branches containing commit
-	fb = "!f() { git branch -a --contains $1; }; f"
+    # Find branches containing commit
+    fb = "!f() { git branch -a --contains $1; }; f"
 
-	# Find tags containing commit
-	ft = "!f() { git describe --always --contains $1; }; f"
+    # Find tags containing commit
+    ft = "!f() { git describe --always --contains $1; }; f"
 
-	# Find commits by source code
-	fc = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short -S$1; }; f"
+    # Find commits by source code
+    fc = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short -S$1; }; f"
 
-	# Find commits by commit message
-	fm = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short --grep=$1; }; f"
+    # Find commits by commit message
+    fm = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short --grep=$1; }; f"
 
-	# Remove branches that have already been merged with master
-	# a.k.a. ‘delete merged’
-	dm = !git branch --merged | grep -v '\\*' | xargs -n 1 git branch -d
+    # Remove branches that have already been merged with master
+    # a.k.a. ‘delete merged’
+    dm = !git branch --merged | grep -v '\\*' | xargs -n 1 git branch -d
 
-	# List contributors with number of commits
-	contributors = shortlog --summary --numbered
+    # List contributors with number of commits
+    contributors = shortlog --summary --numbered
 
-	# List merged Github PRs between two commits
-	ghpr-diff = log --reverse --merges --fixed-strings --grep='Merge pull request' --pretty='tformat:- %b (%s)'
+    # List merged Github PRs between two commits
+    ghpr-diff = log --reverse --merges --fixed-strings --grep='Merge pull request' --pretty='tformat:- %b (%s)'
 
-	# Checkout github PR
-	copr = coprs
+    # Checkout github PR
+    copr = coprs
 
-	# Show track files that are excluded
-	excluded = ls-files -i --exclude-standard
+    # Show track files that are excluded
+    excluded = ls-files -i --exclude-standard
 
-	# doge mode (use together with alias such=' ')
-	# `such git very push` -> `git push`
-	very = !git
+    # doge mode (use together with alias such=' ')
+    # `such git very push` -> `git push`
+    very = !git
 
-	# edit this config file
-	edit-config = config --global -e
+    # edit this config file
+    edit-config = config --global -e
 
-	# create a save-point (includes untracked files)
-	save = !git add -A && git commit -m 'SAVEPOINT'
+    # create a save-point (includes untracked files)
+    save = !git add -A && git commit -m 'SAVEPOINT'
 
-	# create a work-in-progress-point (don't include untracked files)
-	wip = !git add -u && git commit -m WIP
+    # create a work-in-progress-point (don't include untracked files)
+    wip = !git add -u && git commit -m WIP
 
-	# undo last commit (e.g. save point)
-	undo = reset HEAD~1 --mixed
+    # undo last commit (e.g. save point)
+    undo = reset HEAD~1 --mixed
 
-	# wipe current directory, but save state in reflog
-	wipe = !git add -A && git commit -qm 'WIPE SAVEPOINT' && git reset HEAD~1 --hard
+    # wipe current directory, but save state in reflog
+    wipe = !git add -A && git commit -qm 'WIPE SAVEPOINT' && git reset HEAD~1 --hard
 
-	# fix 'git dad'
-	dad = !curl -H \"Accept: text/plain\" https://icanhazdadjoke.com/ && echo  && git add
+    # fix 'git dad'
+    dad = !curl -H \"Accept: text/plain\" https://icanhazdadjoke.com/ && echo  && git add
 
-	# Run anything on root git dir
-	run = "!exec "
+    # Run anything on root git dir
+    run = "!exec "
 
-	# Show git root
-	proot = rev-parse --show-toplevel
+    # Show git root
+    proot = rev-parse --show-toplevel
 
-	# Show the user email for the current repository.
-	whoami = config user.email
+    # Show the user email for the current repository.
+    whoami = config user.email
 
 
 [advice]
 
-	# Don't warn on empty calls to git-add
-	addEmptyPathspec = false
+    # Don't warn on empty calls to git-add
+    addEmptyPathspec = false
 
-	# Don't warn upon entering a detached HEAD
-	detachedHead = false
+    # Don't warn upon entering a detached HEAD
+    detachedHead = false
 
 [apply]
 
-	# Detect whitespace errors when applying a patch
-	whitespace = fix
+    # Detect whitespace errors when applying a patch
+    whitespace = fix
 
 [core]
 
-	# Use custom `.gitignore` and `.gitattributes`
-	excludesfile = ~/.gitignore
-	attributesfile = ~/.gitattributes
+    # Use custom `.gitignore` and `.gitattributes`
+    excludesfile = ~/.gitignore
+    attributesfile = ~/.gitattributes
 
-	# Treat spaces before tabs and all kinds of trailing whitespace as an error
-	# [default] trailing-space: looks for spaces at the end of a line
-	# [default] space-before-tab: looks for spaces before tabs at the beginning of a line
-	whitespace = space-before-tab,-indent-with-non-tab,trailing-space
+    # Treat spaces before tabs and all kinds of trailing whitespace as an error
+    # [default] trailing-space: looks for spaces at the end of a line
+    # [default] space-before-tab: looks for spaces before tabs at the beginning of a line
+    whitespace = space-before-tab,-indent-with-non-tab,trailing-space
 
-	# Make `git rebase` safer on macOS
-	# More info: <http://www.git-tower.com/blog/make-git-rebase-safe-on-osx/>
-	trustctime = false
+    # Make `git rebase` safer on macOS
+    # More info: <http://www.git-tower.com/blog/make-git-rebase-safe-on-osx/>
+    trustctime = false
 
-	# Prevent showing files whose names contain non-ASCII symbols as unversioned.
-	# http://michael-kuehnel.de/git/2014/11/21/git-mac-osx-and-german-umlaute.html
-	precomposeunicode = false
+    # Prevent showing files whose names contain non-ASCII symbols as unversioned.
+    # http://michael-kuehnel.de/git/2014/11/21/git-mac-osx-and-german-umlaute.html
+    precomposeunicode = false
 
-	# Speed up commands involving untracked files such as `git status`.
-	# https://git-scm.com/docs/git-update-index#_untracked_cache
-	untrackedCache = true
+    # Speed up commands involving untracked files such as `git status`.
+    # https://git-scm.com/docs/git-update-index#_untracked_cache
+    untrackedCache = true
 
-	# Use delta: https://github.com/dandavison/delta#configuration
-	pager = delta
+    # Use delta: https://github.com/dandavison/delta#configuration
+    pager = delta
 
-	# Use helix instead of vim (default)
-	editor = hx
+    # Use helix instead of vim (default)
+    editor = hx
 
 [color]
 
-	# Use colors in Git commands that are capable of colored output when
-	# outputting to the terminal. (This is the default setting in Git ≥ 1.8.4.)
-	ui = auto
+    # Use colors in Git commands that are capable of colored output when
+    # outputting to the terminal. (This is the default setting in Git ≥ 1.8.4.)
+    ui = auto
 
 [color "branch"]
 
-	current = yellow reverse
-	local = yellow
-	remote = green
+    current = yellow reverse
+    local = yellow
+    remote = green
 
 [color "diff"]
 
-	meta = yellow bold
-	frag = magenta bold # line info
-	old = red # deletions
-	new = green # additions
+    meta = yellow bold
+    frag = magenta bold # line info
+    old = red # deletions
+    new = green # additions
 
 [color "status"]
 
-	added = yellow
-	changed = green
-	untracked = cyan
+    added = yellow
+    changed = green
+    untracked = cyan
 
 [commit]
 
-	# https://help.github.com/articles/signing-commits-using-gpg/
-	#gpgsign = true
+    # https://help.github.com/articles/signing-commits-using-gpg/
+    #gpgsign = true
 
 [delta]
 
-	syntax-theme = OneHalfDark
+    syntax-theme = OneHalfDark
 
 [diff]
 
-	# Detect copies as well as renames
-	renames = copies
+    # Detect copies as well as renames
+    renames = copies
 
-	# Remove the /a and /b prefixes from the diff view
-	noprefix = true
+    # Remove the /a and /b prefixes from the diff view
+    noprefix = true
 
-	# Use difftastis as diff tool (https://difftastic.wilfred.me.uk/)
-	tool = difftastic
+    # Use difftastis as diff tool (https://difftastic.wilfred.me.uk/)
+    tool = difftastic
 
 [difftool]
-	# Do not prompt before each invocation of the diff tool.
-	prompt = false
+    # Do not prompt before each invocation of the diff tool.
+    prompt = false
 
 [diff "bin"]
-	# Use `hexdump` to diff binary files
-	textconv = hexdump -v -C
+    # Use `hexdump` to diff binary files
+    textconv = hexdump -v -C
 
 [difftool "difftastic"]
-	cmd = difft "$LOCAL" "$REMOTE"
+    cmd = difft "$LOCAL" "$REMOTE"
 
 [pager]
-	# Use a pager for larger outputs
-	difftool = true
+    # Use a pager for larger outputs
+    difftool = true
 
 [help]
 
-	# Automatically correct and execute mistyped commands
-	autocorrect = 1
+    # Automatically correct and execute mistyped commands
+    autocorrect = 1
 
 [merge]
 
-	# Include summaries of merged commits in newly created merge commit messages
-	log = true
-	# Use three-way conflict style merges
-	#  https://blog.nilbus.com/take-the-pain-out-of-git-conflict-resolution-use-diff3/
-	conflictstyle = diff3
+    # Include summaries of merged commits in newly created merge commit messages
+    log = true
+    # Use three-way conflict style merges
+    #  https://blog.nilbus.com/take-the-pain-out-of-git-conflict-resolution-use-diff3/
+    conflictstyle = diff3
 
 [push]
 
-	# https://git-scm.com/docs/git-config#git-config-pushdefault
-	default = simple
-	# Make `git push` push relevant annotated tags when pushing branches out.
-	followTags = true
+    # https://git-scm.com/docs/git-config#git-config-pushdefault
+    default = simple
+    # Make `git push` push relevant annotated tags when pushing branches out.
+    followTags = true
 
 [pull]
 
-	# Use rebase strategy for pulls by default
-	rebase = true
+    # Use rebase strategy for pulls by default
+    rebase = true
 
 [interactive]
 
-	# Don't require to press Enter when doing an interactive add
-	singlekey = true
+    # Don't require to press Enter when doing an interactive add
+    singlekey = true
 
-	# Use delta: https://github.com/dandavison/delta#configuration
-	diffFilter = delta --color-only
+    # Use delta: https://github.com/dandavison/delta#configuration
+    diffFilter = delta --color-only
 
 [sequence]
 
-	editor = interactive-rebase-tool
+    editor = interactive-rebase-tool
 
 [rerere]
 
-	enabled = true
+    enabled = true
 
 # URL shorthands
 
 [url "git@github.com:"]
 
-	insteadOf = gh:
-	pushInsteadOf = github:
-	pushInsteadOf = git://github.com/
+    insteadOf = gh:
+    pushInsteadOf = github:
+    pushInsteadOf = git://github.com/
 
 [url "git://github.com/"]
 
-	insteadOf = github:
+    insteadOf = github:
 
 [url "git@gist.github.com:"]
 
-	insteadOf = gst:
-	pushInsteadOf = gist:
-	pushInsteadOf = git://gist.github.com/
+    insteadOf = gst:
+    pushInsteadOf = gist:
+    pushInsteadOf = git://gist.github.com/
 
 [url "git://gist.github.com/"]
 
-	insteadOf = gist:
+    insteadOf = gist:
 
 [init]
 
-	defaultBranch = main
+    defaultBranch = main
+[user]
+    name = Martin Junghanns
+    email = m.junghanns@mailbox.org
