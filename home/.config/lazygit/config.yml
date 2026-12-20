@@ -1,0 +1,3 @@
+# Copy through ~/bin/cb: wl-copy locally, OSC 52 over ssh.
+os:
+  copyToClipboardCmd: "printf '%s' {{text}} | cb"

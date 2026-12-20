@@ -97,7 +97,7 @@ fzf_log() {
   local hash
   hash=$(git log --color=always --format="%C(auto)%h%d %s %C(black)%C(bold)%cr" "$@" | fzf --ansi | awk '{print $1}')
   [[ -n $hash ]] || return 1
-  echo -n $hash | wl-copy
+  echo -n $hash | cb
   git show $hash
 }
 

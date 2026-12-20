@@ -121,4 +121,8 @@ test_zellij_dev_layout() {
   assert_eq 2 "$(grep -c 'size="25%"' <<<"$l")" "two 25% panes"
 }
 
+test_lazygit_copies_via_cb() {
+  assert_true "lazygit copies through cb" grep -qE '^ *copyToClipboardCmd: .*\| *cb' "$REPO/home/.config/lazygit/config.yml"
+}
+
 run_tests

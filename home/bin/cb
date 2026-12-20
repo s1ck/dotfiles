@@ -1,0 +1,16 @@
+#!/bin/sh
+# Copy stdin to the clipboard: wl-copy in a Wayland session, else OSC 52, which
+# the terminal (alacritty, also through zellij and ssh) puts on the local
+# clipboard. The escape goes to the tty, so cb also works when stdout is
+# captured (lazygit, fzf, command substitution).
+if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then
+  exec wl-copy
+fi
+seq=$(printf '\033]52;c;%s\a' "$(base64 -w0)")
+if [ -t 1 ]; then
+  printf '%s' "$seq"
+elif { printf '%s' "$seq" >"${CB_TTY:-/dev/tty}"; } 2>/dev/null; then
+  :
+else
+  printf '%s' "$seq"
+fi

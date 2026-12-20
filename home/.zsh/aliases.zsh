@@ -5,7 +5,6 @@ alias j="just"
 alias jd="j --dry-run"
 alias lg="lazygit"
 alias ld="lazydocker"
-alias cb="wl-copy"
 alias dl="cd ~/Downloads"
 
 ## Cargo / Rust

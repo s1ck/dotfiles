@@ -42,7 +42,7 @@ test_aliases() {
   setup_home
   local out; out=$(zi alias)
   local a
-  for a in "g=git" "c=cargo" "gw=./gradlew" "cb=wl-copy" "lg=lazygit" "j=just"; do
+  for a in "g=git" "c=cargo" "gw=./gradlew" "lg=lazygit" "j=just"; do
     assert_contains "$a" "$out" "alias $a"
   done
   for a in catsay cataas pdf rshell htop localip ips ctrlc dt; do
@@ -84,6 +84,34 @@ test_envrun() {
   assert_eq ok "$(cd "$HOME" && "$REPO/home/bin/envrun" echo ok 2>/dev/null)" "runs without an envrc"
   echo 'export WT_A=c' > "$HOME/b/.envrc"
   assert_eq ok "$(cd "$HOME/b" && "$REPO/home/bin/envrun" echo ok 2>/dev/null)" "runs with a blocked envrc"
+}
+
+cb() { env -u WAYLAND_DISPLAY "$@" "$REPO/home/bin/cb"; }
+
+test_cb_osc52_tty_file() {
+  setup_home
+  printf hi | cb CB_TTY="$HOME/tty" >/dev/null
+  assert_eq "$(printf '\e]52;c;aGk=\a' | od -An -c)" "$(od -An -c < "$HOME/tty" 2>/dev/null)" "OSC 52 to the tty when stdout is redirected"
+}
+
+test_cb_osc52_no_tty() {
+  setup_home
+  assert_eq "$(printf '\e]52;c;aGk=\a' | od -An -c)" "$(printf hi | cb CB_TTY=/nonexistent/tty | od -An -c)" "falls back to stdout without a tty"
+}
+
+# shellcheck disable=SC2016 # expanded by the stub
+test_cb_wayland() {
+  setup_home
+  mkdir -p "$HOME/stub"
+  printf '#!/bin/sh\ncat > "$HOME/clip"\n' > "$HOME/stub/wl-copy"; chmod +x "$HOME/stub/wl-copy"
+  assert_eq "" "$(printf hi | PATH="$HOME/stub:$PATH" WAYLAND_DISPLAY=x "$REPO/home/bin/cb")" "nothing on stdout"
+  assert_eq hi "$(cat "$HOME/clip" 2>/dev/null)" "wl-copy got the text"
+}
+
+test_cb_on_path() {
+  setup_home
+  assert_eq "$HOME/bin/cb" "$(zi 'whence -p cb')" "cb is the ~/bin script"
+  assert_eq "cb: command" "$(zi 'whence -w cb')" "no cb function or alias"
 }
 
 test_no_omz() {
