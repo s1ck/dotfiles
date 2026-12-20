@@ -53,12 +53,13 @@ two commands, and cannot drift again.
 home/                 mirrors $HOME; every file here is symlinked into ~
   .zshenv .zshrc .zsh/{aliases,functions}.zsh .zsh_extra.example
   .gitconfig .config/git/ignore
-  .ssh/config .ssh/config.local.example
+  .ssh/config.local.example
   .ideavimrc
   .config/{helix,starship.toml,zellij,alacritty,atuin,topgrade.toml}
   .claude/{CLAUDE.md,settings.json,output-styles/,skills/{bench,pr-review,recheck}}
-cosmic/               copied (not linked) into ~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/
-  system_actions custom
+copy/                 mirrors $HOME, copied (mode 0644) instead of linked:
+  .ssh/config                                   (ssh rejects group-writable configs; git may leave the repo file 0664)
+  .config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/{system_actions,custom}  (COSMIC rewrites its files)
 setup.sh              installs tools (idempotent)
 install.sh            links home/ into ~ (idempotent), --check mode
 README.md LICENSE-MIT.txt
@@ -230,6 +231,8 @@ htop: btop is used, htop is not installed → drop `.config/htop`.
 
 The rework is applied here first, before the new machine:
 
+0. `pipx uninstall snowflake-cli` (the existing `snow` comes from pipx; `uv
+   tool install` would refuse to overwrite it).
 1. Run `setup.sh` here. It is idempotent, so it only adds what is missing:
    atuin, wl-clipboard, tokei, gradle-completion, the zsh completions, the gh
    settings.
@@ -249,7 +252,8 @@ The rework is applied here first, before the new machine:
    + `~/.claude/hooks/herdr-agent-state.sh`, `~/.zsh_profile`, `~/.zsh_path`,
    `~/.zsh_prompt`, `~/.zsh_exports`, `~/.zsh_aliases`, `~/.zsh_functions`,
    `~/.fzf.zsh`, `~/.zshrc.backup`, apt `fzf` (replaced by the release
-   binary), `cargo uninstall git-coprs`, `~/.config/zellij/config.kdl.bak`.
+   binary), `cargo uninstall git-coprs`, `~/.config/zellij/config.kdl.bak`,
+   the old `~/.gitignore` and `~/.gitattributes`.
 
 ## Follow-ups (not part of this rework)
 

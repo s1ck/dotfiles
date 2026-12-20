@@ -46,8 +46,6 @@ home/.zsh/functions.zsh              pruned functions + hx-update
 home/.zsh_extra.example              template for ~/.zsh_extra (copied once, never linked)
 home/.gitconfig                      aliases, settings, [include] ~/.gitconfig.local
 home/.config/git/ignore              global ignore (was ~/.gitignore + live ~/.config/git/ignore)
-home/.config/git/attributes          global attributes (was ~/.gitattributes)
-home/.ssh/config                     Include config.local + ServerAliveInterval
 home/.ssh/config.local.example       template (github.com block with placeholder key)
 home/.ideavimrc
 home/.config/helix/{config.toml,languages.toml,themes/*.toml}
@@ -57,7 +55,7 @@ home/.config/alacritty/alacritty.toml
 home/.config/atuin/config.toml
 home/.config/topgrade.toml
 home/.claude/{CLAUDE.md,settings.json,output-styles/*.md,skills/{bench,pr-review,recheck}/SKILL.md}
-cosmic/{system_actions,custom}       copied to ~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/
+copy/                                mirrors $HOME, copied 0644 (final review): .ssh/config, COSMIC shortcuts
 install.sh
 setup.sh
 tests/lib.sh                         assert helpers + temp HOME
@@ -226,6 +224,7 @@ README sections, in order: what this is (one paragraph: Pop!_OS, zsh, helix, zel
 
 Follow spec § Switching this machine. Keep a second terminal with the old shell open.
 
+- [ ] **Step 0:** `pipx uninstall snowflake-cli` (else `uv tool install snowflake-cli` aborts setup.sh).
 - [ ] **Step 1:** Show the user the planned `setup.sh` actions (`setup.sh` sections, what is already present); run `./setup.sh` after OK (sudo prompts are the user's). Expected: only missing items installed (atuin, zoxide, hyperfine, tokei, wl-clipboard, shellcheck, fzf release, completions, gradle-completion, gh settings).
 - [ ] **Step 2:** Create `~/.gitconfig.local` (identity from current `git config user.*`), `~/.ssh/config.local` (live `github.com` + `<private-host>` blocks), and fill `~/.zsh_extra` from the current one minus the `git config --global` lines plus gcloud/node/profiler/`<project-alias>`/work gh aliases. Do this **before** `install.sh` so the new shell is complete.
 - [ ] **Step 3:** `./install.sh`; review the `backed up` lines with the user.
