@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Link every file under home/ into $HOME (files only, never directories).
 # Files ending in .example are copied once to their name without the suffix.
-# cosmic/* is copied, because COSMIC replaces files when it saves.
+# copy/ also mirrors $HOME, but its files are copied (mode 0644): COSMIC
+# replaces its files when saving, and ssh rejects a config whose repo file
+# git may leave group-writable.
 #
 #   ./install.sh          link, backing up real files to <file>.bak
 #   ./install.sh --check  report missing links and links that became files
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-COSMIC_DIR="$HOME/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1"
 check=false
 [[ "${1:-}" == "--check" ]] && check=true
 
@@ -41,7 +42,7 @@ copy() {
   if $check; then echo "differs ${target#"$HOME"/}"; bad=1; return; fi
   mkdir -p "$(dirname "$target")"
   [[ -e "$target" || -L "$target" ]] && backup "$target"
-  cp "$src" "$target"
+  install -m 0644 "$src" "$target"
   echo "copied $target"
 }
 
@@ -61,13 +62,11 @@ while IFS= read -r -d '' f; do
   fi
 done < <(find "$REPO/home" -type f -print0 | sort -z)
 
-if [[ -d "$REPO/cosmic" ]]; then
-  for f in "$REPO"/cosmic/*; do copy "$f" "$COSMIC_DIR/$(basename "$f")"; done
-fi
+while IFS= read -r -d '' f; do
+  copy "$f" "$HOME/${f#"$REPO/copy/"}"
+done < <(find "$REPO/copy" -type f -print0 | sort -z)
 
-if ! $check && [[ -f "$REPO/home/.ssh/config" ]]; then
-  # ssh refuses a config (or the file a symlink points to) that others can write.
-  chmod 0644 "$REPO/home/.ssh/config"
+if ! $check && [[ -d "$HOME/.ssh" ]]; then
   chmod 0700 "$HOME/.ssh"
 fi
 

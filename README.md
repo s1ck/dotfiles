@@ -52,9 +52,11 @@ atuin import zsh
 - Some tools replace a file instead of writing into it, which turns the
   link into a plain copy. `./install.sh --check` lists those; copy the file
   back into `home/` and re-run `./install.sh`.
-- COSMIC shortcuts (`cosmic/`) are copied, not linked, because COSMIC
-  rewrites its files. Copy them back by hand after changing a shortcut:
-  `cp ~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/{custom,system_actions} cosmic/`
+- `copy/` also mirrors `$HOME`, but its files are copied, not linked: the
+  COSMIC shortcuts (COSMIC rewrites its files) and `~/.ssh/config` (ssh
+  rejects a group-writable config, and git can leave the repo file that
+  way). After changing a shortcut, copy it back by hand:
+  `cp ~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/{custom,system_actions} copy/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/`
 - Tests: `./tests/run.sh` (runs against a temporary `$HOME`).
 
 ## Helix

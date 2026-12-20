@@ -44,17 +44,16 @@ test_example_copied_once() {
 }
 
 test_cosmic_copied() {
-  [[ -f "$REPO/cosmic/custom" ]] || { echo "  skip (no cosmic files yet)"; return; }
   mk_home; install >/dev/null
   assert_true "regular file" test -f "$HOME/$COSMIC_DIR/custom" -a ! -L "$HOME/$COSMIC_DIR/custom"
-  assert_true "same content" cmp "$REPO/cosmic/custom" "$HOME/$COSMIC_DIR/custom"
-  assert_eq "" "$(install)" "cosmic idempotent"
+  assert_true "same content" cmp "$REPO/copy/$COSMIC_DIR/custom" "$HOME/$COSMIC_DIR/custom"
+  assert_eq "" "$(install)" "copies idempotent"
 }
 
-test_ssh_config_mode() {
-  [[ -f "$REPO/home/.ssh/config" ]] || { echo "  skip (no ssh config yet)"; return; }
-  mk_home; install >/dev/null
-  assert_eq "644" "$(stat -c %a "$REPO/home/.ssh/config")" "repo ssh config 0644"
+test_ssh_config_copied_0644() {
+  mk_home; (umask 002; install >/dev/null)
+  assert_true "ssh config is a copy, not a link" test -f "$HOME/.ssh/config" -a ! -L "$HOME/.ssh/config"
+  assert_eq "644" "$(stat -c %a "$HOME/.ssh/config")" "ssh config 0644 regardless of repo file mode"
   assert_eq "700" "$(stat -c %a "$HOME/.ssh")" "ssh dir 0700"
 }
 

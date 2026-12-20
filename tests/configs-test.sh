@@ -41,22 +41,22 @@ test_topgrade_minimal() {
 }
 
 test_ssh_config() {
-  local out; out=$(HOME=/nonexistent ssh -G -F "$REPO/home/.ssh/config" github.com 2>&1)
+  local out; out=$(HOME=/nonexistent ssh -G -F "$REPO/copy/.ssh/config" github.com 2>&1)
   assert_contains "serveraliveinterval 30" "$out" "ssh config parses"
 }
 
 test_live_configs_present() {
   local f
   for f in home/.config/zellij/config.kdl home/.config/alacritty/alacritty.toml \
-           home/.config/atuin/config.toml home/.ssh/config home/.ssh/config.local.example \
-           cosmic/custom cosmic/system_actions; do
+           home/.config/atuin/config.toml copy/.ssh/config home/.ssh/config.local.example \
+           copy/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom; do
     assert_true "$f present" test -f "$REPO/$f"
   done
   assert_eq "" "$(find "$REPO/home" -name '*.tmp' -o -name '*.bak' -o -name runtime)" "no tmp/bak/runtime"
 }
 
 test_no_private_data() {
-  assert_eq "" "$(git -C "$REPO" grep -nIE 'herdr' -- home cosmic install.sh setup.sh)" "no private data"
+  assert_eq "" "$(git -C "$REPO" grep -nIE 'herdr' -- home copy install.sh setup.sh)" "no private data"
 }
 
 test_global_ignore() {
