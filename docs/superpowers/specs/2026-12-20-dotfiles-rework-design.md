@@ -2,8 +2,8 @@
 
 ## Status
 
-- Done: design written, builder check answered (2026-12-20).
-- Next: your approval, then implementation plan, then implementation on `s1ck-linux`.
+- Done: design approved; repo rework implemented on `s1ck-linux` (plan Tasks 1–7, 2026-12-20).
+- Next: plan Task 8 (switch this machine, with the user), Task 9 (branches).
 - Open: none.
 
 ## Intent
@@ -52,10 +52,10 @@ two commands, and cannot drift again.
 ```
 home/                 mirrors $HOME; every file here is symlinked into ~
   .zshenv .zshrc .zsh/{aliases,functions}.zsh .zsh_extra.example
-  .gitconfig .gitattributes .gitignore .config/git/ignore
-  .ssh/config
+  .gitconfig .config/git/ignore
+  .ssh/config .ssh/config.local.example
   .ideavimrc
-  .config/{helix,starship.toml,zellij,alacritty,topgrade.toml,gh/config.yml,htop?}
+  .config/{helix,starship.toml,zellij,alacritty,atuin,topgrade.toml}
   .claude/{CLAUDE.md,settings.json,output-styles/,skills/{bench,pr-review,recheck}}
 cosmic/               copied (not linked) into ~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/
   system_actions custom

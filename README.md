@@ -1,121 +1,81 @@
-# ~Mathias’s~ ~Knutwalker's~ s1ck's dotfiles
+# s1ck's dotfiles
 
-![Screenshot of my shell prompt](https://f000.backblazeb2.com/file/KnutwalkerDotfiles/dotfiles.png)
+Terminal setup for Pop!_OS (COSMIC, Wayland): zsh without a framework,
+starship, atuin, fzf, zoxide, helix, zellij, alacritty, and the Claude Code
+config. Linux only.
 
-## Installation
+`home/` mirrors `$HOME`. `install.sh` symlinks every file in it into `~`, one
+link per file (never a directory), so editing a config in `~` edits the repo.
+`setup.sh` installs the tools.
 
-**Warning:** If you want to give these dotfiles a try, you should first fork this repository, review the code, and remove things you don’t want or need. Don’t blindly use my settings unless you know what that entails. Use at your own risk!
-
-### Using Git and the bootstrap script
-
-You can clone the repository wherever you want. (I like to keep it in `~/dev/dotfiles`) The bootstrapper script will pull in the latest version and copy the files to your home folder.
-
-```bash
-git clone https://github.com/knutwalker/dotfiles.git && cd dotfiles && source bootstrap.sh
-```
-
-To update, `cd` into your local `dotfiles` repository and then:
+## Fresh machine
 
 ```bash
-source bootstrap.sh
+git clone https://github.com/s1ck/dotfiles ~/Devel/dotfiles
+cd ~/Devel/dotfiles
+./setup.sh      # apt, rustup + cargo tools, helix, uv tools, sdkman, lazygit,
+                # lazydocker, Claude Code + plugins, completions, gh, login shell
+./install.sh    # link home/ into ~ (existing files are moved to <file>.bak)
 ```
 
-Alternatively, to update while avoiding the confirmation prompt:
+Then fill in the local files (see below), import the shell history once, and
+log out and back in:
 
 ```bash
-set -- -f; source bootstrap.sh
+atuin import zsh
 ```
 
-### Git-free install
+`./setup.sh <section>...` runs single sections, e.g. `./setup.sh cargo_tools`.
 
-To install these dotfiles without Git:
+## Local files (not tracked)
 
-```bash
-cd; curl -#L https://github.com/knutwalker/dotfiles/tarball/master | tar -xzv --strip-components 1 --exclude={README.md,bootstrap.sh,.osx,LICENSE-MIT.txt}
+| File | Holds |
+|---|---|
+| `~/.gitconfig.local` | git identity, included by `~/.gitconfig` |
+| `~/.ssh/config.local` | private hosts and keys, included by `~/.ssh/config` |
+| `~/.zsh_extra` | machine/work specifics: tool paths, gcloud, project aliases, gh aliases |
+
+`install.sh` creates `~/.zsh_extra` and `~/.ssh/config.local` from the
+`*.example` files once. `~/.gitconfig.local`:
+
+```ini
+[user]
+    name = Your Name
+    email = you@example.com
 ```
 
-To update later on, just run that command again.
+## Editing
 
-### Specify the `$PATH`
+- Edit files in `~` or in `home/`; they are the same file.
+- A new config file goes into `home/` at its path relative to `~`; run
+  `./install.sh` to link it.
+- Some tools replace a file instead of writing into it, which turns the
+  link into a plain copy. `./install.sh --check` lists those; copy the file
+  back into `home/` and re-run `./install.sh`.
+- COSMIC shortcuts (`cosmic/`) are copied, not linked, because COSMIC
+  rewrites its files. Copy them back by hand after changing a shortcut:
+  `cp ~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/{custom,system_actions} cosmic/`
+- Tests: `./tests/run.sh` (runs against a temporary `$HOME`).
 
-If `~/.path` exists, it will be sourced along with the other files, before any feature testing (such as [detecting which version of `ls` is being used](https://github.com/mathiasbynens/dotfiles/blob/aff769fd75225d8f2e481185a71d5e05b76002dc/.aliases#L21-26)) takes place.
+## Helix
 
-Here’s an example `~/.path` file that adds `/usr/local/bin` to the `$PATH`:
+Built from `master` in `~/Devel/Rust/helix`; `~/.config/helix/runtime` points
+into that clone. `hx-update` pulls and rebuilds, grammars included. topgrade
+does not touch it.
 
-```bash
-export PATH="/usr/local/bin:$PATH"
-```
+## Claude Code
 
-### Add custom commands without creating a new fork
+`home/.claude/` holds the user-level setup: `CLAUDE.md`, `settings.json`,
+output styles and the `bench`, `pr-review` and `recheck` skills. Memory,
+projects and other runtime state in `~/.claude` stay local. `setup.sh`
+installs Claude Code and the plugins enabled in `settings.json`.
 
-If `~/.extra` exists, it will be sourced along with the other files. You can use this to add a few custom commands without the need to fork this entire repository, or to add commands you don’t want to commit to a public repository.
+## Not covered: GUI apps
 
-My `~/.extra` looks something like this:
+Install by hand: JetBrains Toolbox, 1Password, Slack, browsers, Spotify,
+Docker, aws-cli, gcloud.
 
-```bash
-# Git credentials
-# Not in the repository, to prevent people from accidentally committing under my name
-GIT_AUTHOR_NAME="Mathias Bynens"
-GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
-git config --global user.name "$GIT_AUTHOR_NAME"
-GIT_AUTHOR_EMAIL="mathias@mailinator.com"
-GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-git config --global user.email "$GIT_AUTHOR_EMAIL"
-```
+## Credits
 
-You could also use `~/.extra` to override settings, functions and aliases from my dotfiles repository. It’s probably better to [fork this repository](https://github.com/knutwalker/dotfiles/fork) instead, though.
-
-### Sensible macOS defaults
-
-When setting up a new Mac, you may want to set some sensible macOS defaults:
-
-```bash
-./.macos
-```
-
-### Install Homebrew formulae
-
-When setting up a new Mac, you may want to install some common [Homebrew](https://brew.sh/) formulae (after installing Homebrew, of course):
-
-```bash
-./brew.sh
-```
-
-Some of the functionality of these dotfiles depends on formulae installed by `brew.sh`. If you don’t plan to run `brew.sh`, you should look carefully through the script and manually install any particularly important ones. A good example is Bash/Git completion: the dotfiles use a special version from Homebrew.
-
-### Claude Code
-
-`.claude/` holds the user-level Claude Code setup (`CLAUDE.md`, `settings.json`, output styles, skills); `bootstrap.sh` copies it to `~/.claude`. After changing the live config, pull it back into the repo with:
-
-```bash
-claude-sync
-```
-
-Only the paths listed in `bin/claude-sync` are copied. Project memory and project settings stay on the machine. The `SessionStart` hook in `settings.json` expects herdr's integration script in `~/.claude/hooks/`; install herdr's Claude integration or drop the hook.
-
-## Feedback
-
-Suggestions/improvements
-[welcome](https://github.com/knutwalker/dotfiles/issues)!
-
-## Original Author
-
-| [![twitter/mathias](http://gravatar.com/avatar/24e08a9ea84deb17ae121074d0f17125?s=70)](http://twitter.com/mathias "Follow @mathias on Twitter") |
-|---|
-| [Mathias Bynens](https://mathiasbynens.be/) |
-
-## Thanks to…
-
-* @ptb and [his _macOS Setup_ repository](https://github.com/ptb/mac-setup)
-* [Ben Alman](http://benalman.com/) and his [dotfiles repository](https://github.com/cowboy/dotfiles)
-* [Cătălin Mariș](https://github.com/alrra) and his [dotfiles repository](https://github.com/alrra/dotfiles)
-* [Gianni Chiappetta](https://butt.zone/) for sharing his [amazing collection of dotfiles](https://github.com/gf3/dotfiles)
-* [Jan Moesen](http://jan.moesen.nu/) and his [ancient `.bash_profile`](https://gist.github.com/1156154) + [shiny _tilde_ repository](https://github.com/janmoesen/tilde)
-* [Lauri ‘Lri’ Ranta](http://lri.me/) for sharing [loads of hidden preferences](http://osxnotes.net/defaults.html)
-* [Matijs Brinkhuis](https://matijs.brinkhu.is/) and his [dotfiles repository](https://github.com/matijs/dotfiles)
-* [Nicolas Gallagher](http://nicolasgallagher.com/) and his [dotfiles repository](https://github.com/necolas/dotfiles)
-* [Sindre Sorhus](https://sindresorhus.com/)
-* [Tom Ryder](https://sanctum.geek.nz/) and his [dotfiles repository](https://sanctum.geek.nz/cgit/dotfiles.git/about)
-* [Kevin Suttle](http://kevinsuttle.com/) and his [dotfiles repository](https://github.com/kevinSuttle/dotfiles) and [macOS-Defaults project](https://github.com/kevinSuttle/macOS-Defaults), which aims to provide better documentation for [`~/.macos`](https://mths.be/macos)
-* [Haralan Dobrev](https://hkdobrev.com/)
-* Anyone who [contributed a patch](https://github.com/mathiasbynens/dotfiles/contributors) or [made a helpful suggestion](https://github.com/mathiasbynens/dotfiles/issues)
+Started as a fork of [mathiasbynens/dotfiles](https://github.com/mathiasbynens/dotfiles)
+via [knutwalker/dotfiles](https://github.com/knutwalker/dotfiles). MIT licensed.

@@ -12,8 +12,8 @@
 
 ## Status
 
-- Done: spec approved, plan written (2026-12-20).
-- Next: Task 1.
+- Done: Tasks 1–7 (repo side, tests green), 2026-12-20. Rulings in the execution ledger are listed in the final report.
+- Next: final branch review, then Task 8 (interactive), Task 9 (confirm first).
 - Open: none.
 
 ## Global Constraints
