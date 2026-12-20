@@ -9,10 +9,58 @@ test_layout() {
   done
   for f in home/.config/helix/config.toml home/.ideavimrc home/.config/starship.toml \
            home/.claude/CLAUDE.md home/.claude/settings.json \
-           home/.config/git/ignore home/.config/git/attributes; do
+           home/.config/git/ignore; do
     assert_true "$f present" test -f "$REPO/$f"
   done
   assert_eq "" "$(git -C "$REPO" ls-files | grep -E '(^|/)\.DS_Store$|^\.claude/')" "no stray tracked files"
+}
+
+toml_get() { python3 -c 'import tomllib,sys; d=tomllib.load(open(sys.argv[1],"rb"))
+for k in filter(None, sys.argv[2].split(".")): d=d[k]
+print(d)' "$@"; }
+
+test_toml_parses() {
+  local f
+  while IFS= read -r f; do
+    assert_true "$f parses" toml_get "$f" ""
+  done < <(find "$REPO/home" -name '*.toml')
+}
+
+test_settings_json() {
+  assert_true "settings.json parses" python3 -m json.tool "$REPO/home/.claude/settings.json"
+  assert_eq "False" "$(python3 -c 'import json,sys; print("hooks" in json.load(open(sys.argv[1])))' "$REPO/home/.claude/settings.json")" "no hooks"
+}
+
+test_alacritty_clipboard() {
+  assert_eq "True" "$(toml_get "$REPO/home/.config/alacritty/alacritty.toml" selection.save_to_clipboard)" "select copies to clipboard"
+}
+
+test_topgrade_minimal() {
+  assert_eq "['containers', 'gcloud']" "$(toml_get "$REPO/home/.config/topgrade.toml" misc.disable)" "topgrade disable list"
+}
+
+test_ssh_config() {
+  local out; out=$(HOME=/nonexistent ssh -G -F "$REPO/home/.ssh/config" github.com 2>&1)
+  assert_contains "serveraliveinterval 30" "$out" "ssh config parses"
+}
+
+test_live_configs_present() {
+  local f
+  for f in home/.config/zellij/config.kdl home/.config/alacritty/alacritty.toml \
+           home/.config/atuin/config.toml home/.ssh/config home/.ssh/config.local.example \
+           cosmic/custom cosmic/system_actions; do
+    assert_true "$f present" test -f "$REPO/$f"
+  done
+  assert_eq "" "$(find "$REPO/home" -name '*.tmp' -o -name '*.bak' -o -name runtime)" "no tmp/bak/runtime"
+}
+
+test_no_private_data() {
+  assert_eq "" "$(git -C "$REPO" grep -nIE 'herdr' -- home cosmic install.sh setup.sh)" "no private data"
+}
+
+test_global_ignore() {
+  assert_false "global ignore does not hide all dotfiles" grep -qx '\.\*' "$REPO/home/.config/git/ignore"
+  assert_true "keeps claude local settings" grep -qF '**/.claude/settings.local.json' "$REPO/home/.config/git/ignore"
 }
 
 run_tests

@@ -1,0 +1,5 @@
+# Only non-defaults; see `atuin`'s documented config for the rest.
+# History stays local (no sync server configured).
+
+# topgrade/cargo handle updates
+update_check = false
