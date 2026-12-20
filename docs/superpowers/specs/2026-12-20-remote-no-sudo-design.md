@@ -1,9 +1,18 @@
 # Same setup on the remote dev box (no sudo) — design
 
 ## Status
-- Done: design drafted 2026-12-20.
-- Next: user approval, plan, implementation, rollout on the remote.
-- Open: none.
+- Done (2026-12-20): `setup.sh --no-sudo`, `cb` via OSC 52 and lazygit copy,
+  reviewed; rolled out on the remote (setup, local files, install, atuin
+  import, old oh-my-zsh files removed, zellij 0.46 after reboot).
+- Fixed during rollout: Ubuntu's global compinit doubled startup work
+  (`skip_global_compinit=1` in `.zshenv`, 1.15 s → 0.14 s); clang on the
+  remote needed `libstdc++-14-dev` (installed by the admin user).
+- Verified by the user: `zj` and `cb` over ssh from alacritty.
+- Next: none.
+- Deferred minors: non-numeric `NO_SUDO` runs nothing; fdfind-only leaves no
+  `fd`; an archive without the binary leaves its temp dir;
+  `./setup.sh <section> --no-sudo` treats the flag as a section.
+- Open: atuin sync (hosted server) postponed by the user.
 
 ## Why
 Most work happens over `ssh <remote>` from a plain alacritty window (no local
