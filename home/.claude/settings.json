@@ -20,5 +20,6 @@
     "commit": "",
     "pr": ""
   },
-  "outputStyle": "terse"
+  "outputStyle": "terse",
+  "theme": "dark"
 }
