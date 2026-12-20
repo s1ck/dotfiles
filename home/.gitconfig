@@ -1,4 +1,10 @@
 [alias]
+    # List all local branches ordered by last commit date
+    lb = "for-each-ref --sort=committerdate refs/heads/ --format='%(committerdate:short) %(refname:short)'"
+
+    # Print the remote's default branch (main, master, ...); sets origin/HEAD if it is missing
+    defbranch = "!f() { git symbolic-ref -q --short refs/remotes/origin/HEAD >/dev/null || git remote set-head origin -a >/dev/null; git symbolic-ref --short refs/remotes/origin/HEAD | sed 's#^origin/##'; }; f"
+
     # List all worktrees
     wtl = worktree list
     
@@ -11,17 +17,17 @@
     # Short version of switch-wt
     swt = switch-wt
 
-    # Create a new branch off origin/master in a sibling worktree
-    wt = "!f() { set -e; main=$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\"); dir=\"$main-$(echo \"$1\" | tr / -)\"; git fetch -q origin master; git worktree add --no-track -b \"$1\" \"$dir\" \"${2:-origin/master}\"; echo \"$dir\"; }; f"
+    # Create a new branch off the remote default branch in a sibling worktree
+    wt = "!f() { set -e; main=$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\"); dir=\"$main-$(echo \"$1\" | tr / -)\"; b=$(git defbranch); git fetch -q origin \"$b\"; git worktree add --no-track -b \"$1\" \"$dir\" \"${2:-origin/$b}\"; echo \"$dir\"; }; f"
 
     # Remove a worktree and delete its branch if it's merged
-    wtrm = "!f() { set -e; git worktree remove \"$(git wtpath \"$1\")\"; if git merge-base --is-ancestor \"$1\" origin/master; then git branch -D \"$1\"; else echo \"kept branch $1: not merged into origin/master\"; fi; }; f"
+    wtrm = "!f() { set -e; b=$(git defbranch); git worktree remove \"$(git wtpath \"$1\")\"; if git merge-base --is-ancestor \"$1\" \"origin/$b\"; then git branch -D \"$1\"; else echo \"kept branch $1: not merged into origin/$b\"; fi; }; f"
 
     # View abbreviated SHA, description, and history graph of the latest 20 commits
     l = log --pretty=oneline -n 20 --graph --abbrev-commit
 
     # search git log
-    sl = !zsh -c 'source $HOME/.zsh_functions && fzf_log'
+    sl = !zsh -c 'source $HOME/.zsh/functions.zsh && fzf_log'
 
     # showtool, like difftool but for a single commit
     # required for the command above
@@ -54,8 +60,8 @@
     # Push with force, but the Light kind
     pff = push --force-with-lease
 
-    # Pull changes into master without having to switch to it
-    up = "!f() { git fetch ${2-origin} ${1-master}:${1-master}; }; f"
+    # Pull changes into the default branch (or $1) without having to switch to it
+    up = "!f() { b=${1:-$(git defbranch)}; git fetch ${2-origin} $b:$b; }; f"
 
     # Clone a repository including all submodules
     c = clone --recursive
@@ -93,7 +99,7 @@
     tags = tag -l
     branches = branch -a
     remotes = remote -v
-    ls = !git checkout $(git for-each-ref --sort='-authordate:iso8601' --format=' %(authordate:relative)%09%(refname:short)' refs/heads | pick | cut -f2)
+    ls = !git checkout $(git for-each-ref --sort='-authordate:iso8601' --format=' %(authordate:relative)%09%(refname:short)' refs/heads | fzf --height 40% --reverse | cut -f2)
 
     # List aliases
     aliases = config --get-regexp alias
@@ -121,8 +127,8 @@
     # ALias for fufu
     fixup = fufu
 
-    # Rebase onto master
-    remaster = "!f() { git fetch ${2-origin} ${1-master}:${1-master} && git rebase --interactive ${1-master}; }; f"
+    # Rebase onto the default branch (or $1)
+    remaster = "!f() { b=${1:-$(git defbranch)}; git fetch ${2-origin} $b:$b && git rebase --interactive $b; }; f"
 
     # Rebase onto main
     remain = "!f() { git fetch ${2-origin} ${1-main}:${1-main} && git rebase --interactive ${1-main}; }; f"
