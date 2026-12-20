@@ -16,7 +16,6 @@
 - Done: final branch review; its fixes committed (copy/ tree for ssh config + COSMIC, setup.sh hardening, terminal title).
 - Next: Task 8 (interactive, starts with Step 0), Task 9 (confirm first).
 - Open: none (work names scrubbed from history before the first push; `tests/configs-test.sh` checks tracked files against an untracked `.private-patterns`).
-- Open: none.
 
 ## Global Constraints
 
