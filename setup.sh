@@ -10,9 +10,11 @@
 set -euo pipefail
 
 BIN="$HOME/.local/bin"
+# Tools installed by earlier sections must be found by later ones and by re-runs.
+export PATH="$BIN:$HOME/.cargo/bin:$PATH"
 
 APT_PACKAGES=(
-  zsh git curl jq direnv btop xclip xsel wl-clipboard alacritty fd-find
+  curl ca-certificates zip unzip zsh git jq direnv btop xclip xsel wl-clipboard alacritty fd-find
   shellcheck build-essential pkg-config libssl-dev
 )
 
@@ -24,6 +26,13 @@ CARGO_TOOLS=(
 
 UV_TOOLS=(snowflake-cli ty py-spy)
 
+# GitHub release binaries: repo|asset regex (case-insensitive)
+RELEASES=(
+  'junegunn/fzf|linux_amd64\.tar\.gz$'
+  'jesseduffield/lazygit|linux_x86_64\.tar\.gz$'
+  'jesseduffield/lazydocker|linux_x86_64\.tar\.gz$'
+)
+
 CLAUDE_PLUGINS=(superpowers@claude-plugins-official rust-analyzer-lsp@claude-plugins-official)
 
 HELIX_DIR="$HOME/Devel/Rust/helix"
@@ -34,14 +43,25 @@ have() { command -v "$1" >/dev/null 2>&1; }
 # Latest release asset URL of a GitHub repo whose name matches a regex.
 release_url() {
   curl -fsSL "https://api.github.com/repos/$1/releases/latest" |
-    jq -r --arg re "$2" '.assets[] | select(.name | test($re)) | .browser_download_url' | head -1
+    jq -r --arg re "$2" '.assets[] | select(.name | test($re; "i")) | .browser_download_url' | head -1
+}
+
+# Asset regex for a repo from RELEASES.
+asset_re() {
+  local r
+  for r in "${RELEASES[@]}"; do [[ "${r%%|*}" == "$1" ]] && echo "${r#*|}"; done
 }
 
 # Download a release tarball and put the named binary into ~/.local/bin.
 install_release_bin() {
-  local repo=$1 re=$2 bin=$3 tmp
+  local repo=$1 bin=$2 tmp url
+  url=$(release_url "$repo" "$(asset_re "$repo")")
+  if [[ -z "$url" ]]; then
+    echo "no release asset for $repo matching '$(asset_re "$repo")'" >&2
+    return 1
+  fi
   tmp=$(mktemp -d)
-  curl -fsSL "$(release_url "$repo" "$re")" | tar -xz -C "$tmp"
+  curl -fsSL "$url" | tar -xz -C "$tmp"
   install -m 0755 "$(find "$tmp" -type f -name "$bin" | head -1)" "$BIN/$bin"
   rm -rf "$tmp"
   echo "installed $bin"
@@ -49,6 +69,7 @@ install_release_bin() {
 
 apt_packages() {
   section apt
+  have curl || { sudo apt-get update && sudo apt-get install -y curl ca-certificates; }
   if [[ ! -f /etc/apt/sources.list.d/github-cli.list ]]; then
     # gh from GitHub's own repo; Ubuntu's lags behind.
     sudo mkdir -p -m 755 /etc/apt/keyrings
@@ -74,7 +95,7 @@ fzf_release() {
   section fzf
   # Pop's apt fzf (0.44) predates `fzf --zsh`.
   if [[ -x "$BIN/fzf" ]]; then echo "present"; return; fi
-  install_release_bin junegunn/fzf 'linux_amd64\.tar\.gz$' fzf
+  install_release_bin junegunn/fzf fzf
 }
 
 rust() {
@@ -119,13 +140,13 @@ helix() {
 
 uv_tools() {
   section uv
-  if ! have uv && [[ ! -x "$BIN/uv" ]]; then
+  if ! have uv; then
     curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
   fi
   local installed
-  installed=$("$BIN/uv" tool list 2>/dev/null | awk '/^[^-]/ {print $1}')
+  installed=$(uv tool list 2>/dev/null | awk '/^[^-]/ {print $1}')
   for t in "${UV_TOOLS[@]}"; do
-    grep -qx "$t" <<<"$installed" || "$BIN/uv" tool install "$t"
+    grep -qx "$t" <<<"$installed" || uv tool install "$t"
   done
 }
 
@@ -137,17 +158,17 @@ sdkman() {
 
 binaries() {
   section binaries
-  have lazygit || install_release_bin jesseduffield/lazygit 'Linux_x86_64\.tar\.gz$' lazygit
-  have lazydocker || install_release_bin jesseduffield/lazydocker 'Linux_x86_64\.tar\.gz$' lazydocker
+  have lazygit || install_release_bin jesseduffield/lazygit lazygit
+  have lazydocker || install_release_bin jesseduffield/lazydocker lazydocker
 }
 
 claude_code() {
   section claude
   have claude || curl -fsSL https://claude.ai/install.sh | bash
   local installed
-  installed=$("$BIN/claude" plugin list 2>/dev/null || true)
+  installed=$(claude plugin list 2>/dev/null || true)
   for p in "${CLAUDE_PLUGINS[@]}"; do
-    grep -qF "$p" <<<"$installed" || "$BIN/claude" plugin install "$p"
+    grep -qF "$p" <<<"$installed" || claude plugin install "$p"
   done
 }
 

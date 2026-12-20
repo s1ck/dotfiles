@@ -83,4 +83,25 @@ test_setup_sections() {
   done
 }
 
+test_ssh_example_inactive() {
+  assert_eq "" "$(grep -E '^[[:space:]]*(Host|IdentityFile|IdentitiesOnly)' "$REPO/home/.ssh/config.local.example")" "example has no active ssh settings"
+}
+
+test_setup_bootstrap_packages() {
+  local out; out=$(bash -c "source '$REPO/setup.sh' --source-only && echo \"\${APT_PACKAGES[*]}\"")
+  local p
+  for p in zip unzip curl ca-certificates; do
+    assert_contains " $p " " $out " "apt has $p"
+  done
+  assert_contains "$HOME/.local/bin:" "$(PATH=/usr/bin:/bin bash -c "source '$REPO/setup.sh' --source-only && echo \$PATH")" "setup puts ~/.local/bin on PATH"
+}
+
+test_release_assets() {
+  curl -fsS -o /dev/null https://api.github.com 2>/dev/null || { echo "  skip (offline)"; return; }
+  local repo re
+  while IFS='|' read -r repo re; do
+    assert_contains "https://" "$(bash -c "source '$REPO/setup.sh' --source-only && release_url '$repo' '$re'")" "release asset for $repo"
+  done < <(bash -c "source '$REPO/setup.sh' --source-only && printf '%s\n' \"\${RELEASES[@]}\"")
+}
+
 run_tests
