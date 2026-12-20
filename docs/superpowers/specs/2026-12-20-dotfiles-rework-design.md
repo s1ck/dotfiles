@@ -261,9 +261,8 @@ The rework is applied here first, before the new machine:
 
 Tried on this machine first; folded into the dotfiles only if they stick:
 
-- zellij + worktree workflow: `zj` attaches/creates a session named after the
-  repo/worktree with a Claude + hx + shell layout; `gwt` opens the new
-  worktree straight into such a session.
+- zellij + worktree workflow: done, see
+  `2026-12-20-zellij-worktree-workflow-design.md`.
 - mise instead of sdkman + hand-installed node (check `.sdkmanrc` support
   for work repos first).
 - Ghostty instead of alacritty.

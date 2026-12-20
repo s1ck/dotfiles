@@ -72,6 +72,28 @@ output styles and the `bench`, `pr-review` and `recheck` skills. Memory,
 projects and other runtime state in `~/.claude` stay local. `setup.sh`
 installs Claude Code and the plugins enabled in `settings.json`.
 
+## Worktrees and zellij
+
+One branch, one sibling worktree, one zellij session:
+
+```bash
+gwt my-branch     # new branch off the remote default branch, in ../<repo>-my-branch
+zj                # session "<repo>-my-branch": claude 50% | shell 25% | lazygit 25%
+git wtrm my-branch  # remove worktree, delete branch if merged, delete the session
+```
+
+`zj` reattaches if the session exists; inside zellij it opens a new tab
+instead. Claude and lazygit start through `~/bin/envrun`, so they get the
+worktree's direnv environment.
+
+Untracked local files follow into new worktrees as symlinks to the main
+checkout. List them once per repo (stored in its `.git/config`, not tracked):
+
+```bash
+git config --add wt.link devenv.local
+git config --add wt.link .envrc   # also gets `direnv allow`ed
+```
+
 ## Not covered: GUI apps
 
 Install by hand: JetBrains Toolbox, 1Password, Slack, browsers, Spotify,
