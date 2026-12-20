@@ -1,0 +1,17 @@
+# ~/.zsh_extra: machine-local shell settings, sourced last by ~/.zshrc.
+# Not tracked. install.sh creates it from this example once.
+
+# Tool locations that differ per machine
+# export ASYNC_PROFILER_DIR="$HOME/Devel/Tools/async-profiler"
+# export FLAMEGRAPH_DIR="$HOME/Devel/FlameGraph"
+# path=("$HOME/Devel/node/bin" $path)
+
+# Google Cloud SDK
+# [[ -f ~/path/to/google-cloud-sdk/path.zsh.inc ]] && . ~/path/to/google-cloud-sdk/path.zsh.inc
+# [[ -f ~/path/to/google-cloud-sdk/completion.zsh.inc ]] && . ~/path/to/google-cloud-sdk/completion.zsh.inc
+
+# Project aliases
+# alias build_all="./gradlew clean check"
+
+# gh aliases are stored by gh itself; set work-specific ones once per machine:
+#   gh alias set <name> 'pr create --label=<label>'
