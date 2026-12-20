@@ -170,15 +170,8 @@
     # List merged Github PRs between two commits
     ghpr-diff = log --reverse --merges --fixed-strings --grep='Merge pull request' --pretty='tformat:- %b (%s)'
 
-    # Checkout github PR
-    copr = coprs
-
     # Show track files that are excluded
     excluded = ls-files -i --exclude-standard
-
-    # doge mode (use together with alias such=' ')
-    # `such git very push` -> `git push`
-    very = !git
 
     # edit this config file
     edit-config = config --global -e
@@ -194,9 +187,6 @@
 
     # wipe current directory, but save state in reflog
     wipe = !git add -A && git commit -qm 'WIPE SAVEPOINT' && git reset HEAD~1 --hard
-
-    # fix 'git dad'
-    dad = !curl -H \"Accept: text/plain\" https://icanhazdadjoke.com/ && echo  && git add
 
     # Run anything on root git dir
     run = "!exec "
@@ -223,22 +213,10 @@
 
 [core]
 
-    # Use custom `.gitignore` and `.gitattributes`
-    excludesfile = ~/.gitignore
-    attributesfile = ~/.gitattributes
-
     # Treat spaces before tabs and all kinds of trailing whitespace as an error
     # [default] trailing-space: looks for spaces at the end of a line
     # [default] space-before-tab: looks for spaces before tabs at the beginning of a line
     whitespace = space-before-tab,-indent-with-non-tab,trailing-space
-
-    # Make `git rebase` safer on macOS
-    # More info: <http://www.git-tower.com/blog/make-git-rebase-safe-on-osx/>
-    trustctime = false
-
-    # Prevent showing files whose names contain non-ASCII symbols as unversioned.
-    # http://michael-kuehnel.de/git/2014/11/21/git-mac-osx-and-german-umlaute.html
-    precomposeunicode = false
 
     # Speed up commands involving untracked files such as `git status`.
     # https://git-scm.com/docs/git-update-index#_untracked_cache
@@ -351,31 +329,21 @@
 
     enabled = true
 
-# URL shorthands
+# URL shorthands: `git clone gh:user/repo`
 
 [url "git@github.com:"]
 
     insteadOf = gh:
-    pushInsteadOf = github:
-    pushInsteadOf = git://github.com/
-
-[url "git://github.com/"]
-
-    insteadOf = github:
 
 [url "git@gist.github.com:"]
 
     insteadOf = gst:
-    pushInsteadOf = gist:
-    pushInsteadOf = git://gist.github.com/
-
-[url "git://gist.github.com/"]
-
-    insteadOf = gist:
 
 [init]
 
     defaultBranch = main
-[user]
-    name = Martin Junghanns
-    email = m.junghanns@mailbox.org
+
+# Name and email live in ~/.gitconfig.local (not tracked)
+[include]
+
+    path = ~/.gitconfig.local
