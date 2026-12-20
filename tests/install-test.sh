@@ -68,4 +68,10 @@ test_check() {
   assert_true "check changes nothing" test ! -L "$HOME/.gitconfig"
 }
 
+test_examples_not_group_writable() {
+  mk_home; (umask 002; "$REPO/install.sh" >/dev/null)
+  assert_eq "600" "$(stat -c %a "$HOME/.ssh/config.local")" "ssh config.local 0600 (ssh rejects group-writable)"
+  assert_eq "600" "$(stat -c %a "$HOME/.zsh_extra")" "zsh_extra 0600"
+}
+
 run_tests

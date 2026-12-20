@@ -52,7 +52,8 @@ while IFS= read -r -d '' f; do
     target="$HOME/${rel%.example}"
     if [[ ! -e "$target" ]] && ! $check; then
       mkdir -p "$(dirname "$target")"
-      cp "$f" "$target"
+      # Local files may hold private data; ssh also rejects group-writable ones.
+      install -m 0600 "$f" "$target"
       echo "created $target from example"
     fi
   else
