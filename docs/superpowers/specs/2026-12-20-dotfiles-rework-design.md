@@ -3,7 +3,8 @@
 ## Status
 
 - Done: design approved; repo rework implemented on `s1ck-linux` (plan Tasks 1–7, 2026-12-20).
-- Next: plan Task 8 (switch this machine, with the user), Task 9 (branches).
+- Done: this machine switched (plan Task 8).
+- Next: plan Task 9 (branches).
 - Open: none.
 
 ## Intent

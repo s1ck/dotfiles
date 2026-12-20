@@ -14,7 +14,8 @@
 
 - Done: Tasks 1–7 (repo side, tests green), 2026-12-20. Rulings in the execution ledger are listed in the final report.
 - Done: final branch review; its fixes committed (copy/ tree for ssh config + COSMIC, setup.sh hardening, terminal title).
-- Next: Task 8 (interactive, starts with Step 0), Task 9 (confirm first).
+- Done: Task 8 — this machine switched (setup sections, local files, install.sh, atuin import of 10k entries, verification, cleanup A–E). User still runs `sudo apt purge glow fzf`; `*.bak` files kept ~1 week. settings.json symlink survived `/model` (file was not rewritten, so not conclusive).
+- Next: Task 9 (confirm first).
 - Open: none (work names scrubbed from history before the first push; `tests/configs-test.sh` checks tracked files against an untracked `.private-patterns`).
 
 ## Global Constraints
