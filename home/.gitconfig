@@ -11,17 +11,21 @@
     # Print the worktree path that has the given branch checked out (empty if none)
     wtpath = "!f() { git worktree list --porcelain | awk -v b=\"refs/heads/$1\" '/^worktree /{w=substr($0,10)} $0==\"branch \"b{print w}'; }; f"
 
+    # Symlink the repo's untracked local files (git config --add wt.link <path>) from the main checkout into worktree $1
+    # and add them to .git/info/exclude so `git worktree remove` doesn't refuse
+    wtlink = "!f() { common=$(git rev-parse --path-format=absolute --git-common-dir); main=$(dirname \"$common\"); ex=\"$common/info/exclude\"; mkdir -p \"$common/info\"; git config --get-all wt.link | while IFS= read -r p; do if [ ! -e \"$main/$p\" ]; then echo \"skip $p: not in $main\" >&2; elif [ -e \"$1/$p\" ] || [ -L \"$1/$p\" ]; then echo \"skip $p: exists\" >&2; else mkdir -p \"$(dirname \"$1/$p\")\" && ln -s \"$main/$p\" \"$1/$p\" && echo \"linked $p\" >&2 && { git check-ignore -q -- \"$p\" || echo \"/$p\" >> \"$ex\"; }; fi; done; if [ -L \"$1/.envrc\" ] && command -v direnv >/dev/null; then direnv allow \"$1\"; fi; }; f"
+
     # Check out an existing local or remote branch in a sibling worktree (or print its worktree if it has one)
-    switch-wt = "!f() { set -e; d=$(git wtpath \"$1\"); if [ -n \"$d\" ]; then echo \"$d\"; exit 0; fi; main=$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\"); dir=\"$main-$(echo \"$1\" | tr / -)\"; git fetch -q origin \"$1\" 2>/dev/null || true; git worktree add \"$dir\" \"$1\"; echo \"$dir\"; }; f"
+    switch-wt = "!f() { set -e; d=$(git wtpath \"$1\"); if [ -n \"$d\" ]; then echo \"$d\"; exit 0; fi; main=$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\"); dir=\"$main-$(echo \"$1\" | tr / -)\"; git fetch -q origin \"$1\" 2>/dev/null || true; git worktree add \"$dir\" \"$1\"; git wtlink \"$dir\"; echo \"$dir\"; }; f"
 
     # Short version of switch-wt
     swt = switch-wt
 
     # Create a new branch off the remote default branch in a sibling worktree
-    wt = "!f() { set -e; main=$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\"); dir=\"$main-$(echo \"$1\" | tr / -)\"; b=$(git defbranch); git fetch -q origin \"$b\"; git worktree add --no-track -b \"$1\" \"$dir\" \"${2:-origin/$b}\"; echo \"$dir\"; }; f"
+    wt = "!f() { set -e; main=$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\"); dir=\"$main-$(echo \"$1\" | tr / -)\"; b=$(git defbranch); git fetch -q origin \"$b\"; git worktree add --no-track -b \"$1\" \"$dir\" \"${2:-origin/$b}\"; git wtlink \"$dir\"; echo \"$dir\"; }; f"
 
-    # Remove a worktree and delete its branch if it's merged
-    wtrm = "!f() { set -e; b=$(git defbranch); git worktree remove \"$(git wtpath \"$1\")\"; if git merge-base --is-ancestor \"$1\" \"origin/$b\"; then git branch -D \"$1\"; else echo \"kept branch $1: not merged into origin/$b\"; fi; }; f"
+    # Remove a worktree and its zellij session; delete its branch if it's merged
+    wtrm = "!f() { set -e; b=$(git defbranch); d=$(git wtpath \"$1\"); git worktree remove \"$d\"; if git merge-base --is-ancestor \"$1\" \"origin/$b\"; then git branch -D \"$1\"; else echo \"kept branch $1: not merged into origin/$b\"; fi; s=$(basename \"$d\"); if [ \"${ZELLIJ_SESSION_NAME:-}\" = \"$s\" ]; then echo \"inside session $s: remove it later with zellij delete-session --force $s\"; elif command -v zellij >/dev/null; then zellij delete-session --force \"$s\" >/dev/null 2>&1 || true; fi; }; f"
 
     # View abbreviated SHA, description, and history graph of the latest 20 commits
     l = log --pretty=oneline -n 20 --graph --abbrev-commit

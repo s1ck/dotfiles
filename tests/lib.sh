@@ -32,6 +32,16 @@ mk_home() {
   _cleanup+=("$HOME")
 }
 
+# zellij stub in $HOME/stub that logs "cwd|args" to $HOME/zellij.log;
+# `list-sessions` prints $STUB_SESSIONS. Callers put $HOME/stub on PATH.
+stub_zellij() {
+  mkdir -p "$HOME/stub"
+  # shellcheck disable=SC2016 # expanded by the stub, not here
+  printf '#!/bin/sh\necho "$PWD|$*" >> "$HOME/zellij.log"\n[ "$1" = list-sessions ] && [ -n "$STUB_SESSIONS" ] && echo "$STUB_SESSIONS"\nexit 0\n' > "$HOME/stub/zellij"
+  chmod +x "$HOME/stub/zellij"
+  : > "$HOME/zellij.log"
+}
+
 run_tests() {
   local t
   for t in $(declare -F | awk '{print $3}' | grep '^test_'); do

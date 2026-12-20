@@ -13,7 +13,7 @@ setup_repo() {
   git -C "$HOME/seed" commit -q --allow-empty -m root
   git -C "$HOME/seed" push -q origin "HEAD:$1"
   git clone -q "$HOME/origin.git" "$HOME/proj"
-  cd "$HOME/proj"
+  cd "$HOME/proj" || exit 1
 }
 
 wt_roundtrip() {
@@ -34,6 +34,87 @@ test_wt_without_origin_head() {
   git symbolic-ref -d refs/remotes/origin/HEAD
   git wt feat-y >/dev/null 2>&1
   assert_true "worktree created without origin/HEAD" test -d "$HOME/proj-feat-y"
+}
+
+# Local files listed in wt.link, created in the main checkout of $HOME/proj
+setup_links() {
+  setup_repo main
+  echo local > devenv.local
+  echo 'export WT_A=1' > .envrc
+  mkdir -p sub && echo x > sub/x.local
+  local f
+  for f in devenv.local .envrc sub/x.local missing.local; do git config --add wt.link "$f"; done
+}
+
+test_wt_links_local_files() {
+  setup_links
+  local out; out=$(git wt feat-l 2>&1)
+  local f
+  for f in devenv.local .envrc sub/x.local; do
+    assert_eq "$HOME/proj/$f" "$(readlink "$HOME/proj-feat-l/$f")" "$f linked"
+  done
+  assert_false "missing not created" test -e "$HOME/proj-feat-l/missing.local"
+  assert_contains "skip missing.local" "$out" "missing reported"
+  assert_eq "$HOME/proj-feat-l2" "$(git wt feat-l2 2>/dev/null | tail -1)" "path is last stdout line"
+}
+
+test_wt_link_keeps_existing() {
+  setup_repo main
+  echo tracked > devenv.local && git add devenv.local && git commit -qm t && git push -q origin HEAD:main
+  echo local > devenv.local
+  git config --add wt.link devenv.local
+  git wt feat-k >/dev/null 2>&1
+  assert_false "not a symlink" test -L "$HOME/proj-feat-k/devenv.local"
+  assert_eq tracked "$(cat "$HOME/proj-feat-k/devenv.local")" "tracked content kept"
+}
+
+test_swt_links_local_files() {
+  setup_links
+  git branch other
+  git swt other >/dev/null 2>&1
+  assert_eq "$HOME/proj/devenv.local" "$(readlink "$HOME/proj-other/devenv.local")" "swt links"
+}
+
+test_wt_direnv_allow() {
+  command -v direnv >/dev/null || return 0
+  setup_links
+  git wt feat-d >/dev/null 2>&1
+  assert_eq 1 "$(direnv exec "$HOME/proj-feat-d" printenv WT_A 2>/dev/null)" "envrc allowed"
+}
+
+
+test_wtrm_deletes_session() {
+  setup_repo main; stub_zellij; export PATH="$HOME/stub:$PATH"
+  git wt feat-z >/dev/null 2>&1
+  git wtrm feat-z >/dev/null 2>&1
+  assert_contains "delete-session --force proj-feat-z" "$(cat "$HOME/zellij.log")" "session deleted"
+}
+
+test_wtrm_dirty_keeps_session() {
+  setup_repo main; stub_zellij; export PATH="$HOME/stub:$PATH"
+  git wt feat-q >/dev/null 2>&1
+  echo dirty > "$HOME/proj-feat-q/new.txt"
+  assert_false "wtrm refuses dirty worktree" git wtrm feat-q
+  assert_true "worktree kept" test -d "$HOME/proj-feat-q"
+  assert_not_contains delete-session "$(cat "$HOME/zellij.log")" "session kept"
+}
+
+test_wtrm_with_links() {
+  setup_links; stub_zellij; export PATH="$HOME/stub:$PATH"
+  git wt feat-r >/dev/null 2>&1
+  git wt feat-r2 >/dev/null 2>&1
+  git wtrm feat-r >/dev/null 2>&1
+  assert_false "linked worktree removed" test -d "$HOME/proj-feat-r"
+  assert_eq 1 "$(grep -cx /devenv.local .git/info/exclude)" "excluded once"
+}
+
+test_wtrm_inside_own_session() {
+  setup_repo main; stub_zellij; export PATH="$HOME/stub:$PATH"
+  git wt feat-s >/dev/null 2>&1
+  local out; out=$(ZELLIJ_SESSION_NAME=proj-feat-s git wtrm feat-s 2>&1)
+  assert_not_contains delete-session "$(cat "$HOME/zellij.log")" "own session not killed"
+  assert_false "branch deleted" git rev-parse --verify -q refs/heads/feat-s
+  assert_contains "zellij delete-session --force proj-feat-s" "$out" "tells how to remove it"
 }
 
 test_up_and_defbranch() {
