@@ -2,9 +2,10 @@
 
 ## Status
 - Done: design approved 2026-12-20.
-- Done: Tasks 1–3 implemented (uncommitted), reviewed, review fixes in; suite green.
+- Done: Tasks 1–3 implemented, reviewed, review fixes in; suite green.
 - Done: trial on this machine passed (user, 2026-12-20); README section added.
-- Next: none. Deferred minors: `zj` could `attach --force-run-commands` after a reboot; same-named folders share a session name; `git wtlink` with a relative path from a subdirectory; untested failure paths.
+- Done: `zj` attaches with `--force-run-commands`, so restored sessions start their commands.
+- Next: none. Deferred minors: same-named folders share a session name; `git wtlink` with a relative path from a subdirectory; untested failure paths.
 
 ## Why
 One branch = one worktree = one zellij session with its own Claude, so parallel

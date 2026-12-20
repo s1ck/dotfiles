@@ -110,7 +110,7 @@ zj() {
   if [[ -n $ZELLIJ ]]; then
     zellij action new-tab --layout dev --cwd "$root" --name "$name"
   elif zellij list-sessions -s 2>/dev/null | grep -qxF "$name"; then
-    zellij attach "$name"
+    zellij attach --force-run-commands "$name"  # restored sessions start claude/lazygit right away
   else
     (cd "$root" && zellij -s "$name" -n dev)
   fi

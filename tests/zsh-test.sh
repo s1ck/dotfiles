@@ -67,7 +67,7 @@ test_zj() {
   setup_home; stub_zellij
   git init -q "$HOME/proj" && mkdir -p "$HOME/proj/sub" "$HOME/plain"
   assert_eq "$HOME/proj|-s proj -n dev" "$(zj_in "$HOME/proj/sub")" "new session at repo root"
-  assert_eq "$HOME/proj/sub|attach proj" "$(STUB_SESSIONS=$'other\nproj' zj_in "$HOME/proj/sub")" "attach existing"
+  assert_eq "$HOME/proj/sub|attach --force-run-commands proj" "$(STUB_SESSIONS=$'other\nproj' zj_in "$HOME/proj/sub")" "attach existing"
   assert_eq "$HOME/proj/sub|action new-tab --layout dev --cwd $HOME/proj --name proj" "$(zj_in "$HOME/proj/sub" "ZELLIJ=0;")" "new tab inside zellij"
   assert_eq "$HOME/plain|-s plain -n dev" "$(zj_in "$HOME/plain")" "outside git uses cwd"
 }
