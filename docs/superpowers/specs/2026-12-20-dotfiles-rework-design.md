@@ -4,7 +4,8 @@
 
 - Done: design approved; repo rework implemented on `s1ck-linux` (plan Tasks 1–7, 2026-12-20).
 - Done: this machine switched (plan Task 8).
-- Next: plan Task 9 (branches).
+- Done: branches cleaned up; `main` is the default (plan Task 9). Rework complete.
+- Next: § Follow-ups.
 - Open: none.
 
 ## Intent
