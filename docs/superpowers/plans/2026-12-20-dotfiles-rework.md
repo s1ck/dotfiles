@@ -13,7 +13,9 @@
 ## Status
 
 - Done: Tasks 1–7 (repo side, tests green), 2026-12-20. Rulings in the execution ledger are listed in the final report.
-- Next: final branch review, then Task 8 (interactive), Task 9 (confirm first).
+- Done: final branch review; its fixes committed (copy/ tree for ssh config + COSMIC, setup.sh hardening, terminal title).
+- Next: Task 8 (interactive, starts with Step 0), Task 9 (confirm first).
+- Open: scrub work names (<work-key>, <private-host>, <project-alias>, work gh aliases) from spec/plan before pushing?
 - Open: none.
 
 ## Global Constraints
