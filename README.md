@@ -83,6 +83,16 @@ When setting up a new Mac, you may want to install some common [Homebrew](https:
 
 Some of the functionality of these dotfiles depends on formulae installed by `brew.sh`. If you don’t plan to run `brew.sh`, you should look carefully through the script and manually install any particularly important ones. A good example is Bash/Git completion: the dotfiles use a special version from Homebrew.
 
+### Claude Code
+
+`.claude/` holds the user-level Claude Code setup (`CLAUDE.md`, `settings.json`, output styles, skills); `bootstrap.sh` copies it to `~/.claude`. After changing the live config, pull it back into the repo with:
+
+```bash
+claude-sync
+```
+
+Only the paths listed in `bin/claude-sync` are copied. Project memory and project settings stay on the machine. The `SessionStart` hook in `settings.json` expects herdr's integration script in `~/.claude/hooks/`; install herdr's Claude integration or drop the hook.
+
 ## Feedback
 
 Suggestions/improvements
