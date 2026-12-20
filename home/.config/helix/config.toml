@@ -18,7 +18,7 @@ select = "underline"
 
 [editor.lsp]
 display-messages = true
-display-inlay-hints = true
+# display-inlay-hints = true
 auto-signature-help = true
 
 [editor.statusline]
@@ -34,7 +34,7 @@ mode.select = "SELECT"
 hidden = false
 
 [editor.whitespace.render]
-space = "all"
+space = "none"
 tab = "all"
 newline = "none"
 
@@ -53,6 +53,7 @@ G = "goto_file_end"
 [keys.normal.space]
 q = ":quit"
 w = ":write"
+n = ':lsp-workspace-command gds.copyFullyQualifiedName ["%{file_path_absolute}", %{cursor_line}, %{cursor_column}]'
 
 [editor.auto-pairs]
 '(' = ')'

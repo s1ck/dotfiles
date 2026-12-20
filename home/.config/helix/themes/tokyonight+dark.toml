@@ -5,7 +5,8 @@
 "constant.character.escape" = { fg = "magenta" }
 "function" = { fg = "blue", modifiers = ["italic"] }
 "function.macro" = { fg = "cyan" }
-"keyword" = { fg = "cyan", modifiers = ["italic"] }
+# "keyword" = { fg = "cyan", modifiers = ["italic"] }
+"keyword" = { fg = "cyan" }
 "keyword.control" = { fg = "magenta" }
 "keyword.control.import" = { fg = "cyan" }
 "keyword.operator" = { fg = "turquoise" }
@@ -49,6 +50,7 @@
 "ui.virtual.ruler" = { bg = "foreground_gutter" }
 "ui.virtual.whitespace" = { fg = "foreground_gutter" }
 "ui.window" = { fg = "black" }
+"ui.virtual.inlay-hint" = { fg = "comment" }
 
 "error" = { fg = "red" }
 "warning" = { fg = "yellow" }
@@ -91,5 +93,7 @@ foreground = "#a9b1d6"
 foreground_highlight = "#c0caf5"
 foreground_gutter = "#363b54"
 background = "#161c23"
+# background = "#1a1b26"
 background_highlight = "#30374b"
 background_menu = "#161c23"
+# background_menu = "#16161e"
