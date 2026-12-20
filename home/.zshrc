@@ -60,7 +60,8 @@ add-zsh-hook preexec _title_preexec
 
 ## Integrations (each only if installed)
 (( $+commands[starship] )) && eval "$(starship init zsh)"
-(( $+commands[fzf] )) && source <(fzf --zsh 2>/dev/null)
+# fzf's script re-sets the zle option on exit, which fails without a terminal
+[[ -t 0 ]] && (( $+commands[fzf] )) && source <(fzf --zsh 2>/dev/null)
 (( $+commands[atuin] )) && eval "$(atuin init zsh --disable-up-arrow)"
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 (( $+commands[direnv] )) && eval "$(direnv hook zsh)"
