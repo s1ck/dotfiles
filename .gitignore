@@ -1,3 +1,4 @@
 *.bak
 .direnv/
 .superpowers/
+.private-patterns

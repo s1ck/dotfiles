@@ -56,7 +56,14 @@ test_live_configs_present() {
 }
 
 test_no_private_data() {
-  assert_eq "" "$(git -C "$REPO" grep -nIE 'herdr' -- home copy install.sh setup.sh)" "no private data"
+  # Private names live in an untracked file (one ERE per line), so the
+  # check itself publishes nothing. Without it, only generic names are checked.
+  assert_eq "" "$(git -C "$REPO" grep -nI herdr -- home copy install.sh setup.sh)" "no herdr leftovers"
+  if [[ -f "$REPO/.private-patterns" ]]; then
+    assert_eq "" "$(git -C "$REPO" grep -nIE "$(paste -sd'|' "$REPO/.private-patterns")")" "no private names in tracked files"
+  else
+    echo "  skip private names (no .private-patterns)"
+  fi
 }
 
 test_global_ignore() {
