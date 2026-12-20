@@ -27,6 +27,11 @@ atuin import zsh
 
 `./setup.sh <section>...` runs single sections, e.g. `./setup.sh cargo_tools`.
 
+Without root (e.g. a shared dev box), run `./setup.sh --no-sudo`: it skips apt
+and the login-shell change, installs direnv, shellcheck and fd into `~`, and
+prints the apt packages still missing for someone with sudo to install. `cb`
+copies via OSC 52 there, so the text lands in the local clipboard over ssh.
+
 ## Local files (not tracked)
 
 | File | Holds |

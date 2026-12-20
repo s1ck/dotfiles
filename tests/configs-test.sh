@@ -85,7 +85,7 @@ test_setup_sections() {
   local out f
   out=$(bash -c "source '$REPO/setup.sh' --source-only && declare -F" 2>&1)
   for f in apt_packages fzf_release rust cargo_tools helix uv_tools sdkman binaries \
-           claude_code completions gh_settings login_shell; do
+           claude_code completions gh_settings login_shell user_packages missing_apt sections; do
     assert_contains "declare -f $f" "$out" "section $f"
   done
 }

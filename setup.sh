@@ -4,6 +4,8 @@
 #
 #   ./setup.sh                 run all sections in order
 #   ./setup.sh rust helix      run only the named sections
+#   ./setup.sh --no-sudo       without root: skip apt and the shell change,
+#                              install apt-only tools into ~ instead
 #
 # Installers run with their "don't touch shell profiles" options: PATH and
 # shell init are owned by home/.zshenv and home/.zshrc.
@@ -13,10 +15,15 @@ BIN="$HOME/.local/bin"
 # Tools installed by earlier sections must be found by later ones and by re-runs.
 export PATH="$BIN:$HOME/.cargo/bin:$PATH"
 
+NO_SUDO=${NO_SUDO:-0}
+
 APT_PACKAGES=(
   curl ca-certificates zip unzip zsh git jq direnv btop xclip xsel wl-clipboard alacritty fd-find
   shellcheck build-essential pkg-config libssl-dev
 )
+
+# Not needed on a machine reached over ssh; left out of the --no-sudo report.
+DESKTOP_PACKAGES=(alacritty wl-clipboard xclip xsel)
 
 CARGO_TOOLS=(
   action-validator atuin bacon bat cargo-update difftastic du-dust eza
@@ -31,6 +38,8 @@ RELEASES=(
   'junegunn/fzf|linux_amd64\.tar\.gz$'
   'jesseduffield/lazygit|linux_x86_64\.tar\.gz$'
   'jesseduffield/lazydocker|linux_x86_64\.tar\.gz$'
+  'direnv/direnv|linux-amd64$'
+  'koalaman/shellcheck|linux\.x86_64\.tar\.gz$'
 )
 
 CLAUDE_PLUGINS=(superpowers@claude-plugins-official rust-analyzer-lsp@claude-plugins-official)
@@ -41,8 +50,13 @@ section() { printf '\n== %s\n' "$1"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 # Latest release asset URL of a GitHub repo whose name matches a regex.
+# Authenticated when GH_TOKEN/GITHUB_TOKEN or a gh login exists: anonymous API
+# calls are limited to 60 an hour per IP.
 release_url() {
-  curl -fsSL "https://api.github.com/repos/$1/releases/latest" |
+  local tok=${GH_TOKEN:-${GITHUB_TOKEN:-}} auth=()
+  if [[ -z "$tok" ]] && have gh; then tok=$(gh auth token 2>/dev/null || true); fi
+  if [[ -n "$tok" ]]; then auth=(-H "Authorization: Bearer $tok"); fi
+  curl -fsSL "${auth[@]}" "https://api.github.com/repos/$1/releases/latest" |
     jq -r --arg re "$2" '.assets[] | select(.name | test($re; "i")) | .browser_download_url' | head -1
 }
 
@@ -52,19 +66,45 @@ asset_re() {
   for r in "${RELEASES[@]}"; do [[ "${r%%|*}" == "$1" ]] && echo "${r#*|}"; done
 }
 
-# Download a release tarball and put the named binary into ~/.local/bin.
+# Download a release asset (archive or plain binary) and put the named binary into ~/.local/bin.
 install_release_bin() {
-  local repo=$1 bin=$2 tmp url
-  url=$(release_url "$repo" "$(asset_re "$repo")")
+  local repo=$1 bin=$2 tmp url src
+  url=$(release_url "$repo" "$(asset_re "$repo")") || url=""
   if [[ -z "$url" ]]; then
-    echo "no release asset for $repo matching '$(asset_re "$repo")'" >&2
+    echo "no release asset for $repo matching '$(asset_re "$repo")' (API rate limit? set GH_TOKEN or log in with gh)" >&2
     return 1
   fi
   tmp=$(mktemp -d)
-  curl -fsSL "$url" | tar -xz -C "$tmp"
-  install -m 0755 "$(find "$tmp" -type f -name "$bin" | head -1)" "$BIN/$bin"
+  if ! curl -fsSL -o "$tmp/download" "$url"; then
+    rm -rf "$tmp"
+    return 1
+  fi
+  if [[ "$url" =~ \.(tar\.gz|tgz|tar\.xz)$ ]]; then
+    tar -xf "$tmp/download" -C "$tmp"
+    src=$(find "$tmp" -type f -name "$bin" | head -1)
+  else
+    src="$tmp/download"
+  fi
+  mkdir -p "$BIN"
+  install -m 0755 "$src" "$BIN/$bin"
   rm -rf "$tmp"
   echo "installed $bin"
+}
+
+# Non-desktop APT_PACKAGES that are neither installed nor provided by a command
+# of the same name (e.g. installed into ~ by user_packages), space-separated.
+missing_apt() {
+  local p missing=()
+  for p in "${APT_PACKAGES[@]}"; do
+    [[ " ${DESKTOP_PACKAGES[*]} " == *" $p "* ]] && continue
+    dpkg -s "$p" >/dev/null 2>&1 && continue
+    case $p in
+      fd-find) have fd || have fdfind ;;
+      *) have "$p" ;;
+    esac && continue
+    missing+=("$p")
+  done
+  echo "${missing[*]}"
 }
 
 apt_packages() {
@@ -138,6 +178,21 @@ helix() {
   fi
 }
 
+# --no-sudo stand-in for apt_packages: apt-only tools from releases and cargo.
+user_packages() {
+  section "user packages"
+  have direnv || install_release_bin direnv/direnv direnv
+  have shellcheck || install_release_bin koalaman/shellcheck shellcheck
+  have fd || have fdfind || cargo install --locked fd-find
+  local m
+  m=$(missing_apt)
+  if [[ -n "$m" ]]; then
+    echo "ask an admin for: sudo apt-get install $m"
+  else
+    echo "apt packages: all present"
+  fi
+}
+
 uv_tools() {
   section uv
   if ! have uv; then
@@ -189,6 +244,7 @@ completions() {
 
 gh_settings() {
   section gh
+  if ! have gh; then echo "gh not installed, skipped"; return 0; fi
   gh config set git_protocol https
   grep -q '^co:' <<<"$(gh alias list 2>/dev/null)" || gh alias set co 'pr checkout'
 }
@@ -207,12 +263,25 @@ login_shell() {
 SECTIONS=(apt_packages fzf_release rust cargo_tools helix uv_tools sdkman binaries
   claude_code completions gh_settings login_shell)
 
+# Sections to run: all of SECTIONS, or with NO_SUDO the root-free variant.
+sections() {
+  local s
+  for s in "${SECTIONS[@]}"; do
+    if ((NO_SUDO)); then
+      case $s in
+        apt_packages | login_shell) continue ;;
+        cargo_tools) echo "$s"; echo user_packages; continue ;;
+      esac
+    fi
+    echo "$s"
+  done
+}
+
 main() {
-  if (($#)); then
-    for s in "$@"; do "$s"; done
-  else
-    for s in "${SECTIONS[@]}"; do "$s"; done
-  fi
+  if [[ "${1:-}" == --no-sudo ]]; then NO_SUDO=1; shift; fi
+  local s todo
+  if (($#)); then todo=("$@"); else mapfile -t todo < <(sections); fi
+  for s in "${todo[@]}"; do "$s"; done
   printf '\nDone. Next: ./install.sh, then the local files in README.md.\n'
 }
 
