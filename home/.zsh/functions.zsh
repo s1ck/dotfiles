@@ -100,3 +100,18 @@ fzf_log() {
   echo -n $hash | wl-copy
   git show $hash
 }
+
+# Open the zellij session for this worktree (named after its folder) with the `dev` layout:
+# attach if it exists, create it otherwise; inside zellij, open a new tab instead.
+zj() {
+  local root name
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$PWD
+  name=${root:t}
+  if [[ -n $ZELLIJ ]]; then
+    zellij action new-tab --layout dev --cwd "$root" --name "$name"
+  elif zellij list-sessions -s 2>/dev/null | grep -qxF "$name"; then
+    zellij attach "$name"
+  else
+    (cd "$root" && zellij -s "$name" -n dev)
+  fi
+}

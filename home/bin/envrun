@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Run a command with the current directory's direnv environment, even when the
+# inherited one belongs to another directory (zellij starts pane commands
+# without a shell). Runs it unchanged if direnv is missing or .envrc is blocked.
+if command -v direnv >/dev/null; then
+  eval "$(direnv export bash 2>/dev/null)"
+fi
+exec "$@"

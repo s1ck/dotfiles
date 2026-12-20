@@ -53,12 +53,37 @@ test_aliases() {
 test_functions() {
   setup_home
   local f
-  for f in md cdgitroot targz fs jdk git-delete-merged gwt gswt fzf_log hx-update; do
+  for f in md cdgitroot targz fs jdk git-delete-merged gwt gswt fzf_log hx-update zj; do
     assert_contains "$f: function" "$(zi "whence -w $f")" "function $f"
   done
   for f in server s e catsay; do
     assert_contains "$f: none" "$(zi "whence -w $f")" "function $f gone"
   done
+}
+
+zj_in() { (cd "$1" && PATH="$HOME/stub:$PATH" zi "unset ZELLIJ; $2 zj"); grep -v list-sessions "$HOME/zellij.log"; : > "$HOME/zellij.log"; }
+
+test_zj() {
+  setup_home; stub_zellij
+  git init -q "$HOME/proj" && mkdir -p "$HOME/proj/sub" "$HOME/plain"
+  assert_eq "$HOME/proj|-s proj -n dev" "$(zj_in "$HOME/proj/sub")" "new session at repo root"
+  assert_eq "$HOME/proj/sub|attach proj" "$(STUB_SESSIONS=$'other\nproj' zj_in "$HOME/proj/sub")" "attach existing"
+  assert_eq "$HOME/proj/sub|action new-tab --layout dev --cwd $HOME/proj --name proj" "$(zj_in "$HOME/proj/sub" "ZELLIJ=0;")" "new tab inside zellij"
+  assert_eq "$HOME/plain|-s plain -n dev" "$(zj_in "$HOME/plain")" "outside git uses cwd"
+}
+
+test_envrun() {
+  command -v direnv >/dev/null || return 0
+  setup_home
+  mkdir -p "$HOME/a" "$HOME/b"
+  echo 'export WT_A=a' > "$HOME/a/.envrc"; echo 'export WT_A=b' > "$HOME/b/.envrc"
+  direnv allow "$HOME/a"; direnv allow "$HOME/b"
+  local stale; mapfile -t stale < <(cd "$HOME/a" && direnv exec . env | grep '^DIRENV_')
+  # started from b with a's direnv state inherited, as zellij does after `gwt b && zj`
+  assert_eq b "$(cd "$HOME/b" && env "${stale[@]}" WT_A=a "$REPO/home/bin/envrun" printenv WT_A 2>/dev/null)" "b's envrc wins"
+  assert_eq ok "$(cd "$HOME" && "$REPO/home/bin/envrun" echo ok 2>/dev/null)" "runs without an envrc"
+  echo 'export WT_A=c' > "$HOME/b/.envrc"
+  assert_eq ok "$(cd "$HOME/b" && "$REPO/home/bin/envrun" echo ok 2>/dev/null)" "runs with a blocked envrc"
 }
 
 test_no_omz() {
