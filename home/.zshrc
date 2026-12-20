@@ -51,6 +51,13 @@ export SDKMAN_DIR="$HOME/.sdkman"
 export VIRTUAL_ENV_DISABLE_PROMPT=1  # venv must not export PS1 (breaks direnv)
 export FIGNORE=argo.lock
 
+## Terminal title: directory at the prompt, command while it runs
+_title_precmd()  { print -Pn '\e]0;%~\a' }
+_title_preexec() { print -n "\e]0;${1[1,80]}\a" }
+autoload -Uz add-zsh-hook
+add-zsh-hook precmd _title_precmd
+add-zsh-hook preexec _title_preexec
+
 ## Integrations (each only if installed)
 (( $+commands[starship] )) && eval "$(starship init zsh)"
 (( $+commands[fzf] )) && source <(fzf --zsh 2>/dev/null)

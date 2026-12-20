@@ -65,4 +65,10 @@ test_no_omz() {
   assert_false "no oh-my-zsh references" grep -rq oh-my-zsh "$REPO/home"
 }
 
+test_terminal_title() {
+  setup_home
+  assert_contains "_title_precmd" "$(zi "echo \$precmd_functions")" "precmd sets the title"
+  assert_contains "_title_preexec" "$(zi "echo \$preexec_functions")" "preexec sets the title"
+}
+
 run_tests
