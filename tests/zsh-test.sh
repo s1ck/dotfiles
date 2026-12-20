@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck source=tests/lib.sh
 source "$(dirname "$0")/lib.sh"
 
 # Start an interactive zsh in a fresh HOME with the dotfiles installed.

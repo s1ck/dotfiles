@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck source=tests/lib.sh
 source "$(dirname "$0")/lib.sh"
 export GIT_CONFIG_NOSYSTEM=1
 
@@ -44,6 +45,7 @@ test_identity_from_local() {
   setup_repo main
   assert_eq test@example.com "$(git config user.email)" "identity via include"
   assert_eq "" "$(git config -f "$REPO/home/.gitconfig" --get user.email)" "no identity in repo"
+  # shellcheck disable=SC2088 # literal ~ is what the config holds
   assert_eq "~/.gitconfig.local" "$(git config -f "$REPO/home/.gitconfig" --get include.path)" "include path"
 }
 

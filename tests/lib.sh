@@ -1,3 +1,4 @@
+# shellcheck shell=bash disable=SC2034
 # Minimal test helpers. Source from a *-test.sh file, define test_* functions,
 # then call run_tests.
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

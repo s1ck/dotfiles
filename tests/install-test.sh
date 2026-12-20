@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck source=tests/lib.sh
 source "$(dirname "$0")/lib.sh"
 
 install() { "$REPO/install.sh" "$@"; }
@@ -54,7 +55,7 @@ test_ssh_config_mode() {
   [[ -f "$REPO/home/.ssh/config" ]] || { echo "  skip (no ssh config yet)"; return; }
   mk_home; install >/dev/null
   assert_eq "644" "$(stat -c %a "$REPO/home/.ssh/config")" "repo ssh config 0644"
-  assert_eq "700" "$(stat -c %a "$HOME/.ssh")" "~/.ssh 0700"
+  assert_eq "700" "$(stat -c %a "$HOME/.ssh")" "ssh dir 0700"
 }
 
 test_check() {
