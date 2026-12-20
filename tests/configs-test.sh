@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck source=tests/lib.sh
 source "$(dirname "$0")/lib.sh"
 
 test_layout() {
@@ -61,6 +62,25 @@ test_no_private_data() {
 test_global_ignore() {
   assert_false "global ignore does not hide all dotfiles" grep -qx '\.\*' "$REPO/home/.config/git/ignore"
   assert_true "keeps claude local settings" grep -qF '**/.claude/settings.local.json' "$REPO/home/.config/git/ignore"
+}
+
+test_setup_lint() {
+  assert_true "setup.sh parses" bash -n "$REPO/setup.sh"
+  assert_true "install.sh parses" bash -n "$REPO/install.sh"
+  if command -v shellcheck >/dev/null; then
+    assert_true "shellcheck clean" shellcheck "$REPO/setup.sh" "$REPO/install.sh"
+  else
+    echo "  skip shellcheck (not installed)"
+  fi
+}
+
+test_setup_sections() {
+  local out f
+  out=$(bash -c "source '$REPO/setup.sh' --source-only && declare -F" 2>&1)
+  for f in apt_packages fzf_release rust cargo_tools helix uv_tools sdkman binaries \
+           claude_code completions gh_settings login_shell; do
+    assert_contains "declare -f $f" "$out" "section $f"
+  done
 }
 
 run_tests
