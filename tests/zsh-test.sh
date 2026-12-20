@@ -23,6 +23,14 @@ test_starts_without_tools() {
   assert_eq "" "$(PATH=/usr/bin:/bin zi exit)" "no startup output without tools"
 }
 
+# Ubuntu's /etc/zsh/zshrc runs its own compinit unless this is set; two
+# compinit runs with different fpaths rewrite the dump on every start.
+# shellcheck disable=SC2016 # expands in the zsh under test
+test_skips_global_compinit() {
+  setup_home
+  assert_eq "1" "$(zi 'print -r -- ${skip_global_compinit:-unset}')" "skip_global_compinit set"
+}
+
 test_options() {
   setup_home
   local out; out=$(zi setopt)
