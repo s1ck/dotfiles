@@ -73,6 +73,14 @@ test_user_packages() {
   assert_contains "ask an admin for: sudo apt-get install jq" "$out" "missing apt reported"
 }
 
+test_binaries() {
+  local stubs='install_release_bin() { echo "IRB $*"; };'
+  local out; out=$(sx "$stubs have() { false; }; binaries")
+  assert_contains "IRB go-task/task task" "$out" "task from release"
+  out=$(sx "$stubs have() { true; }; binaries")
+  assert_not_contains IRB "$out" "nothing to install"
+}
+
 test_release_raw_binary() {
   local t; t=$(mktemp -d); _cleanup+=("$t")
   printf '#!/bin/sh\necho raw\n' > "$t/direnv.linux-amd64"

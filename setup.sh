@@ -40,6 +40,7 @@ RELEASES=(
   'jesseduffield/lazydocker|linux_x86_64\.tar\.gz$'
   'direnv/direnv|linux-amd64$'
   'koalaman/shellcheck|linux\.x86_64\.tar\.gz$'
+  'go-task/task|task_linux_amd64\.tar\.gz$'
 )
 
 CLAUDE_PLUGINS=(superpowers@claude-plugins-official rust-analyzer-lsp@claude-plugins-official)
@@ -215,6 +216,7 @@ binaries() {
   section binaries
   have lazygit || install_release_bin jesseduffield/lazygit lazygit
   have lazydocker || install_release_bin jesseduffield/lazydocker lazydocker
+  have task || install_release_bin go-task/task task
 }
 
 claude_code() {
