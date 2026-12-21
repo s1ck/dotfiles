@@ -121,6 +121,17 @@ test_zellij_dev_layout() {
   assert_eq 2 "$(grep -c 'size="25%"' <<<"$l")" "two 25% panes"
 }
 
+# Over ssh the prompt names the host, so the remote can't be mistaken for here.
+test_starship_shows_host_over_ssh() {
+  local t; t=$(mktemp -d)
+  mkdir -p "$t/d"
+  local out
+  out=$(cd "$t/d" && SSH_CONNECTION="1.2.3.4 1 5.6.7.8 22" STARSHIP_CONFIG="$REPO/home/.config/starship.toml" starship prompt 2>/dev/null)
+  assert_contains "$(hostname -s)" "$out" "host in prompt over ssh"
+  out=$(cd "$t/d" && env -u SSH_CONNECTION -u SSH_CLIENT -u SSH_TTY STARSHIP_CONFIG="$REPO/home/.config/starship.toml" starship prompt 2>/dev/null)
+  assert_not_contains "$(hostname -s)" "$out" "no host in prompt locally"
+}
+
 test_lazygit_copies_via_cb() {
   assert_true "lazygit copies through cb" grep -qE '^ *copyToClipboardCmd: .*\| *cb' "$REPO/home/.config/lazygit/config.yml"
 }
