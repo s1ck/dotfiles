@@ -141,4 +141,10 @@ test_gwt_fails_when_git_fails() {
   assert_eq "0 $HOME" "$(cd "$HOME/proj" && zi 'git() { echo noise; echo $HOME; }; gwt x; echo "$? $PWD"')" "gwt enters the last line's path"
 }
 
+# shellcheck disable=SC2016 # expands in the zsh under test
+test_terminal_title_is_literal() {
+  setup_home
+  assert_eq "$(printf '\e]0;printf "a\\nb\\a" x\a' | od -An -c)" "$(zi '_title_preexec '\''printf "a\nb\a"'\''$'\''\n'\''x' | od -An -c)" "backslashes kept, newline becomes a space"
+}
+
 run_tests

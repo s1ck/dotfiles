@@ -53,7 +53,7 @@ export FIGNORE=argo.lock
 
 ## Terminal title: directory at the prompt, command while it runs
 _title_precmd()  { print -Pn '\e]0;%~\a' }
-_title_preexec() { print -n "\e]0;${1[1,80]}\a" }
+_title_preexec() { print -rn -- $'\e]0;'"${${1[1,80]}//[[:cntrl:]]/ }"$'\a' }
 autoload -Uz add-zsh-hook
 add-zsh-hook precmd _title_precmd
 add-zsh-hook preexec _title_preexec
