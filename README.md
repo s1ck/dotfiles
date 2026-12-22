@@ -89,17 +89,35 @@ zj                # session "<repo>-my-branch": claude 50% | shell 25% | lazygit
 git wtrm my-branch  # remove worktree, delete branch if merged, delete the session
 ```
 
+Use `gwt <branch>` (new) and `gswt <branch>` (existing) to land in the
+worktree. `git wt` and `git swt` only create it and print its path; a git alias
+cannot change the shell's directory.
+
 `zj` reattaches if the session exists; inside zellij it opens a new tab
 instead. Claude and lazygit start through `~/bin/envrun`, so they get the
 worktree's direnv environment.
 
 Untracked local files follow into new worktrees as symlinks to the main
-checkout. List them once per repo (stored in its `.git/config`, not tracked):
+checkout. List them once per clone, on every machine (stored in its
+`.git/config`, not tracked):
 
 ```bash
 git config --add wt.link devenv.local
 git config --add wt.link .envrc   # also gets `direnv allow`ed
 ```
+
+A listed file that is missing from the main checkout is skipped.
+`git wtlink <absolute path>` links them into a worktree that already exists.
+
+## Git helpers
+
+| Command | Does |
+|---|---|
+| `git up` | fast-forward the default branch, also when a worktree has it checked out |
+| `git remaster` | fetch, then rebase interactively onto `origin/<default>` |
+| `git merged` | list branches merged into `origin/<default>`, except the default and those in a worktree |
+| `git dm` | delete the branches `git merged` lists |
+| `git pair` | pick co-authors with fzf and add them to the last commit |
 
 ## Not covered: GUI apps
 
