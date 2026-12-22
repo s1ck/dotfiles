@@ -4,6 +4,7 @@
 #
 #   ./setup.sh                 run all sections in order
 #   ./setup.sh rust helix      run only the named sections
+#   ./setup.sh update_binaries reinstall the latest GitHub release binaries
 #   ./setup.sh --no-sudo       without root: skip apt and the shell change,
 #                              install apt-only tools into ~ instead
 #
@@ -242,6 +243,22 @@ binaries() {
   have lazygit || install_release_bin jesseduffield/lazygit lazygit
   have lazydocker || install_release_bin jesseduffield/lazydocker lazydocker
   have task || install_release_bin go-task/task task
+}
+
+# Reinstall the latest release of every RELEASES binary in ~/.local/bin (each is
+# named like its repo). Copies elsewhere, e.g. from apt, are left alone.
+update_binaries() {
+  section "update binaries"
+  local r repo bin
+  for r in "${RELEASES[@]}"; do
+    repo=${r%%|*} bin=${r%%|*}
+    bin=${bin#*/}
+    if [[ -x "$BIN/$bin" ]]; then
+      install_release_bin "$repo" "$bin"
+    else
+      echo "$bin: not in $BIN, skipped"
+    fi
+  done
 }
 
 claude_code() {

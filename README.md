@@ -26,6 +26,8 @@ atuin import zsh
 ```
 
 `./setup.sh <section>...` runs single sections, e.g. `./setup.sh cargo_tools`.
+`./setup.sh update_binaries` updates the GitHub release binaries in
+`~/.local/bin` (fzf, lazydocker, ...), which topgrade does not cover.
 
 Without root (e.g. a shared dev box), run `./setup.sh --no-sudo`: it skips apt,
 the font and the login-shell change, installs direnv, shellcheck and fd into `~`, and

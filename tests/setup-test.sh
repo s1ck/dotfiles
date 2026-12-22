@@ -133,4 +133,13 @@ test_fonts() {
   assert_not_contains fonts "$(NO_SUDO=1 sx sections)" "no fonts on a remote"
 }
 
+test_update_binaries() {
+  local t; t=$(mktemp -d); _cleanup+=("$t")
+  touch "$t/fzf"; chmod +x "$t/fzf"
+  local out; out=$(sx "BIN=$t; install_release_bin() { echo \"IRB \$*\"; }; update_binaries")
+  assert_contains "IRB junegunn/fzf fzf" "$out" "installed binary updated"
+  assert_not_contains "IRB jesseduffield/lazygit" "$out" "binary outside BIN not installed"
+  assert_not_contains update_binaries "$(sx sections)" "only runs when named"
+}
+
 run_tests
