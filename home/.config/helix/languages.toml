@@ -6,9 +6,6 @@ name = "rust"
 formatter = { command = "rustfmt" }
 auto-format = true
  
-[language-server.rust-analyzer]
-command = "/home/s1ck/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rust-analyzer"
-
 [language-server.rust-analyzer.config]
 check.command = "clippy"
 cargo.features = "all"

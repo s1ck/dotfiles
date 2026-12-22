@@ -144,4 +144,8 @@ test_ssh_local_overrides_default() {
   assert_contains "serveraliveinterval 30" "$(ssh -G -F "$t/config" bar 2>&1)" "other hosts keep the default"
 }
 
+test_no_hardcoded_home() {
+  assert_eq "" "$(grep -rnE '^[^/#]*/home/[a-z0-9]+/' "$REPO/home" "$REPO/copy")" "no absolute home paths in configs"
+}
+
 run_tests
