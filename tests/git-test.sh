@@ -152,4 +152,32 @@ test_claude_md_wording() {
   assert_eq 0 "$(grep -c 'origin/master' "$REPO/home/.claude/CLAUDE.md")" "CLAUDE.md wording"
 }
 
+# Branches: merged (deletable), unmerged, wt (merged, in a worktree); on feat.
+setup_merged() {
+  setup_repo main
+  git branch merged
+  git switch -q -c unmerged && git commit -q --allow-empty -m u
+  git switch -q -c feat main
+  git worktree add -q -b wt "$HOME/proj-wt" 2>/dev/null
+}
+
+test_dm_keeps_default_and_worktree_branches() {
+  setup_merged
+  local out; out=$(git dm 2>&1)
+  assert_eq "feat main unmerged wt" "$(git for-each-ref --format='%(refname:short)' refs/heads | xargs)" "only the merged branch deleted"
+  assert_not_contains error "$out" "no errors"
+  assert_true "nothing left to delete is fine" git dm
+}
+
+# shellcheck disable=SC2016 # expands in the stub or the shell under test
+test_delete_merged_offers_only_deletable() {
+  setup_merged
+  mkdir "$HOME/stub"; printf '#!/bin/sh\ncat > "$HOME/offered"\n' > "$HOME/stub/fzf"; chmod +x "$HOME/stub/fzf"
+  local f
+  for f in git-delete-merged git-delete-merged-force; do
+    PATH="$HOME/stub:$PATH" zsh -fc "source ~/.zsh/functions.zsh; $f" >/dev/null 2>&1 </dev/null
+    assert_eq merged "$(cat "$HOME/offered")" "$f offers only merged"
+  done
+}
+
 run_tests

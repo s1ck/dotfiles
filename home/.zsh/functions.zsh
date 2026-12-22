@@ -51,19 +51,15 @@ hx-update() {
 
 # Offer merged branches for deletion (one prompt per branch)
 git-delete-merged() {
-  git branch --color=always --no-column --merged $1 |
-    grep --regexp='^  ' |
-    cut -c 3- |
-    fzf --ansi --print0 --multi --preview="git log {} --" |
+  git merged ${1:-HEAD} |
+    fzf --print0 --multi --preview="git log --color=always {} --" |
     xargs -0 -p -n1 git branch --delete
 }
 
 # Like git-delete-merged, but deletes all selected branches without asking
 git-delete-merged-force() {
-  git branch --color=always --no-column --merged $1 |
-    grep --regexp='^  ' |
-    cut -c 3- |
-    fzf --ansi --print0 --multi --preview="git log {} --" |
+  git merged ${1:-HEAD} |
+    fzf --print0 --multi --preview="git log --color=always {} --" |
     xargs -0 git branch --delete --force
 }
 

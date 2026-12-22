@@ -164,9 +164,13 @@
     # Find commits by commit message
     fm = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short --grep=$1; }; f"
 
-    # Remove branches that have already been merged with master
+    # List local branches merged into $1 (default: the remote's default branch), without
+    # the default branch and branches checked out in a worktree
+    merged = "!f() { b=$(git defbranch); git for-each-ref --merged \"${1:-origin/$b}\" --format='%(refname:lstrip=2) %(worktreepath)' refs/heads | awk -v b=\"$b\" 'NF==1 && $1!=b {print $1}'; }; f"
+
+    # Delete the branches `git merged` lists
     # a.k.a. ‘delete merged’
-    dm = !git branch --merged | grep -v '\\*' | xargs -n 1 git branch -d
+    dm = "!f() { git merged \"$@\" | xargs -r git branch -D; }; f"
 
     # List contributors with number of commits
     contributors = shortlog --summary --numbered
