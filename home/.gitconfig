@@ -64,8 +64,9 @@
     # Push with force, but the Light kind
     pff = push --force-with-lease
 
-    # Pull changes into the default branch (or $1) without having to switch to it
-    up = "!f() { b=${1:-$(git defbranch)}; git fetch ${2-origin} $b:$b; }; f"
+    # Fast-forward the default branch (or $1) without having to switch to it; if a
+    # worktree has it checked out, do it there
+    up = "!f() { b=${1:-$(git defbranch)}; r=${2:-origin}; d=$(git wtpath \"$b\"); if [ -n \"$d\" ]; then unset GIT_DIR GIT_WORK_TREE; git -C \"$d\" fetch \"$r\" \"$b\" && git -C \"$d\" merge --ff-only FETCH_HEAD; else git fetch \"$r\" \"$b:$b\"; fi; }; f"
 
     # Clone a repository including all submodules
     c = clone --recursive
@@ -131,11 +132,8 @@
     # ALias for fufu
     fixup = fufu
 
-    # Rebase onto the default branch (or $1)
-    remaster = "!f() { b=${1:-$(git defbranch)}; git fetch ${2-origin} $b:$b && git rebase --interactive $b; }; f"
-
-    # Rebase onto main
-    remain = "!f() { git fetch ${2-origin} ${1-main}:${1-main} && git rebase --interactive ${1-main}; }; f"
+    # Rebase onto the remote's default branch (or $1)
+    remaster = "!f() { b=${1:-$(git defbranch)}; r=${2:-origin}; git fetch \"$r\" \"$b\" && git rebase --interactive \"$r/$b\"; }; f"
 
     # Credit an author on the latest commit
     credit = "!f() { git commit --amend --author \"$1 <$2>\" -C HEAD; }; f"

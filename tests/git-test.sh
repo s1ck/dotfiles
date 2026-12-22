@@ -180,4 +180,39 @@ test_delete_merged_offers_only_deletable() {
   done
 }
 
+# origin/main moves one commit ahead of the clone.
+advance_origin() {
+  git -C "$HOME/seed" commit -q --allow-empty -m next
+  git -C "$HOME/seed" push -q origin HEAD:main
+}
+
+test_up_default_checked_out_in_worktree() {
+  setup_repo main
+  git worktree add -q -b feat "$HOME/proj-feat" 2>/dev/null
+  advance_origin
+  cd "$HOME/proj-feat" || exit 1
+  assert_true "up succeeds" git up
+  assert_eq next "$(git -C "$HOME/proj" log -1 --format=%s main)" "main updated"
+  assert_eq "" "$(git -C "$HOME/proj" status --porcelain)" "main worktree clean"
+  assert_eq root "$(git log -1 --format=%s)" "feature branch untouched"
+}
+
+test_up_default_not_checked_out() {
+  setup_repo main
+  git switch -q -c feat
+  advance_origin
+  assert_true "up succeeds" git up
+  assert_eq next "$(git log -1 --format=%s main)" "main updated"
+}
+
+test_remaster_default_checked_out_in_worktree() {
+  setup_repo main
+  git worktree add -q -b feat "$HOME/proj-feat" 2>/dev/null
+  advance_origin
+  cd "$HOME/proj-feat" || exit 1
+  echo f > f && git add f && git commit -q -m mine
+  assert_true "remaster succeeds" env GIT_SEQUENCE_EDITOR=true git remaster
+  assert_eq "mine next root" "$(git log --format=%s | xargs)" "rebased onto origin/main"
+}
+
 run_tests
