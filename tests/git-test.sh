@@ -215,4 +215,23 @@ test_remaster_default_checked_out_in_worktree() {
   assert_eq "mine next root" "$(git log --format=%s | xargs)" "rebased onto origin/main"
 }
 
+# shellcheck disable=SC2016 # expands in the stub or the shell under test
+test_pair_credits_picked_authors() {
+  setup_repo main
+  git commit -q --allow-empty --author 'Ann B <ann@example.com>' -m a
+  git commit -q --allow-empty --author 'Cy D <cy@example.com>' -m c
+  git commit -q --allow-empty -m mine
+  echo s > staged && git add staged
+  mkdir "$HOME/stub"; printf '#!/bin/sh\ntee "$HOME/offered"\n' > "$HOME/stub/fzf"; chmod +x "$HOME/stub/fzf"
+  export PATH="$HOME/stub:$PATH"
+  git pair >/dev/null 2>&1; git pair >/dev/null 2>&1
+  assert_eq $'Ann B <ann@example.com>\nCy D <cy@example.com>' "$(cat "$HOME/offered")" "offers everyone but me"
+  assert_eq $'mine\n\nCo-authored-by: Ann B <ann@example.com>\nCo-authored-by: Cy D <cy@example.com>' "$(git log -1 --format=%B | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')" "one trailer each"
+  assert_eq staged "$(git diff --cached --name-only)" "staged changes stay out"
+  printf '#!/bin/sh\nexit 130\n' > "$HOME/stub/fzf"
+  local before; before=$(git rev-parse HEAD)
+  assert_false "cancel fails" git pair
+  assert_eq "$before" "$(git rev-parse HEAD)" "cancel changes nothing"
+}
+
 run_tests

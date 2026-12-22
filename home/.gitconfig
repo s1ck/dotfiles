@@ -138,6 +138,10 @@
     # Credit an author on the latest commit
     credit = "!f() { git commit --amend --author \"$1 <$2>\" -C HEAD; }; f"
 
+    # Pick people from the log with fzf and add them to the last commit as co-authors
+    # (staged changes stay out of it)
+    pair = "!f() { git log --format='%aN <%aE>' | grep -vF \"<$(git config user.email)>\" | sort -u | fzf --multi --height 40% --reverse --prompt='co-authors> ' | { set --; while IFS= read -r a; do set -- \"$@\" --trailer \"Co-authored-by: $a\"; done; [ $# -gt 0 ] && git -c trailer.ifexists=addIfDifferent commit --amend --only --allow-empty --no-edit \"$@\"; }; }; f"
+
     # Interactive rebase with the given number of latest commits
     reb = "!r() { git rebase -i HEAD~$1; }; r"
 

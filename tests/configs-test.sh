@@ -148,4 +148,8 @@ test_no_hardcoded_home() {
   assert_eq "" "$(grep -rnE '^[^/#]*/home/[a-z0-9]+/' "$REPO/home" "$REPO/copy")" "no absolute home paths in configs"
 }
 
+test_prompt_has_no_git_drive() {
+  assert_false "no git-drive in the prompt" grep -q git-drive "$REPO/home/.config/starship.toml"
+}
+
 run_tests
