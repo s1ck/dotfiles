@@ -19,7 +19,7 @@ NO_SUDO=${NO_SUDO:-0}
 
 APT_PACKAGES=(
   curl ca-certificates zip unzip zsh git jq direnv btop xclip xsel wl-clipboard alacritty fd-find
-  shellcheck build-essential pkg-config libssl-dev
+  shellcheck build-essential pkg-config libssl-dev lldb python3-pylsp bind9-dnsutils
 )
 
 # Not needed on a machine reached over ssh; left out of the --no-sudo report.
@@ -101,11 +101,23 @@ missing_apt() {
     dpkg -s "$p" >/dev/null 2>&1 && continue
     case $p in
       fd-find) have fd || have fdfind ;;
+      python3-pylsp) have pylsp ;;
+      bind9-dnsutils) have dig ;;
       *) have "$p" ;;
     esac && continue
     missing+=("$p")
   done
   echo "${missing[*]}"
+}
+
+# Ubuntu's lldb ships only a versioned lldb-dap-<n>; helix looks for lldb-dap.
+link_lldb_dap() {
+  have lldb-dap && return
+  local dap
+  dap=$(find "$1" -name 'lldb-dap-*' 2>/dev/null | sort -V | tail -1) || true
+  [[ -n "$dap" ]] || return 0
+  mkdir -p "$BIN"
+  ln -sf "$dap" "$BIN/lldb-dap"
 }
 
 apt_packages() {
@@ -130,6 +142,18 @@ apt_packages() {
   fi
   mkdir -p "$BIN"
   [[ -e "$BIN/fd" ]] || ln -s "$(command -v fdfind)" "$BIN/fd"
+  link_lldb_dap /usr/bin
+}
+
+# The font alacritty.toml names; its icons are used by the prompt and eza.
+fonts() {
+  section fonts
+  if [[ -n "$(fc-list 'JetBrainsMono Nerd Font')" ]]; then echo "present"; return; fi
+  local dir="$HOME/.local/share/fonts/JetBrainsMonoNerdFont"
+  mkdir -p "$dir"
+  curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz |
+    tar -xJ -C "$dir"
+  fc-cache "$dir"
 }
 
 fzf_release() {
@@ -185,6 +209,7 @@ user_packages() {
   have direnv || install_release_bin direnv/direnv direnv
   have shellcheck || install_release_bin koalaman/shellcheck shellcheck
   have fd || have fdfind || cargo install --locked fd-find
+  link_lldb_dap /usr/bin
   local m
   m=$(missing_apt)
   if [[ -n "$m" ]]; then
@@ -262,7 +287,7 @@ login_shell() {
   fi
 }
 
-SECTIONS=(apt_packages fzf_release rust cargo_tools helix uv_tools sdkman binaries
+SECTIONS=(apt_packages fonts fzf_release rust cargo_tools helix uv_tools sdkman binaries
   claude_code completions gh_settings login_shell)
 
 # Sections to run: all of SECTIONS, or with NO_SUDO the root-free variant.
@@ -271,7 +296,7 @@ sections() {
   for s in "${SECTIONS[@]}"; do
     if ((NO_SUDO)); then
       case $s in
-        apt_packages | login_shell) continue ;;
+        apt_packages | fonts | login_shell) continue ;;
         cargo_tools) echo "$s"; echo user_packages; continue ;;
       esac
     fi

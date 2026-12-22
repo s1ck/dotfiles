@@ -103,4 +103,34 @@ test_release_failed_download() {
   assert_false "no binary left" test -e "$t/bin/direnv"
 }
 
+test_missing_apt_knows_command_names() {
+  # shellcheck disable=SC2016 # expands inside sx
+  assert_eq "" "$(sx 'dpkg() { [[ $2 != python3-pylsp && $2 != bind9-dnsutils ]]; }; have() { [[ $1 == pylsp || $1 == dig ]]; }; missing_apt')" "pylsp and dig count as present"
+}
+
+# shellcheck disable=SC2016 # expands in the stub or the shell under test
+test_apt_has_config_tools() {
+  local p out; out=$(sx 'echo "${APT_PACKAGES[*]}"')
+  for p in lldb python3-pylsp bind9-dnsutils; do assert_contains " $p " " $out " "apt has $p"; done
+}
+
+test_link_lldb_dap() {
+  local t; t=$(mktemp -d); _cleanup+=("$t")
+  touch "$t/lldb-dap-9" "$t/lldb-dap-18"
+  sx "BIN=$t/bin; have() { false; }; link_lldb_dap $t" >/dev/null
+  assert_eq "$t/lldb-dap-18" "$(readlink "$t/bin/lldb-dap")" "newest version linked"
+  assert_true "no lldb is fine" sx "BIN=$t/bin2; have() { false; }; link_lldb_dap $t/none"
+  assert_false "nothing linked without lldb" test -L "$t/bin2/lldb-dap"
+}
+
+test_fonts() {
+  local t; t=$(mktemp -d); _cleanup+=("$t")
+  echo ttf > "$t/F.ttf"; tar -cJf "$t/f.tar.xz" -C "$t" F.ttf
+  sx "HOME=$t; fc-list() { :; }; fc-cache() { :; }; curl() { cat $t/f.tar.xz; }; fonts" >/dev/null
+  assert_eq ttf "$(cat "$t/.local/share/fonts/JetBrainsMonoNerdFont/F.ttf" 2>/dev/null)" "font unpacked"
+  assert_not_contains CURL "$(sx 'fc-list() { echo x; }; curl() { echo CURL; }; fonts')" "installed font kept"
+  assert_contains fonts "$(sx sections)" "default installs fonts"
+  assert_not_contains fonts "$(NO_SUDO=1 sx sections)" "no fonts on a remote"
+}
+
 run_tests
