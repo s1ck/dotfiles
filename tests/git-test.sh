@@ -241,4 +241,8 @@ test_diff_output_applies() {
   assert_true "git apply takes git diff output" git apply "$HOME/p"
 }
 
+test_autocorrect_asks() {
+  assert_eq prompt "$(git config -f "$REPO/home/.gitconfig" --get help.autocorrect)" "mistyped commands ask first"
+}
+
 run_tests

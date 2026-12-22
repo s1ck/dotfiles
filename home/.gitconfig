@@ -297,8 +297,8 @@
 
 [help]
 
-    # Automatically correct and execute mistyped commands
-    autocorrect = 1
+    # Suggest the correction for a mistyped command and ask before running it
+    autocorrect = prompt
 
 [merge]
 
