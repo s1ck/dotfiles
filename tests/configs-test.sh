@@ -136,4 +136,12 @@ test_lazygit_copies_via_cb() {
   assert_true "lazygit copies through cb" grep -qE '^ *copyToClipboardCmd: .*\| *cb' "$REPO/home/.config/lazygit/config.yml"
 }
 
+test_ssh_local_overrides_default() {
+  local t; t=$(mktemp -d); _cleanup+=("$t")
+  printf 'Host foo\n\tServerAliveInterval 5\n' > "$t/config.local"
+  sed "s#~/.ssh/config.local#$t/config.local#" "$REPO/copy/.ssh/config" > "$t/config"
+  assert_contains "serveraliveinterval 5" "$(ssh -G -F "$t/config" foo 2>&1)" "local host overrides the default"
+  assert_contains "serveraliveinterval 30" "$(ssh -G -F "$t/config" bar 2>&1)" "other hosts keep the default"
+}
+
 run_tests
