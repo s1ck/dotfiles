@@ -1,12 +1,16 @@
 {
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "permissions": {
     "defaultMode": "auto"
   },
-  "model": "opus",
   "enabledPlugins": {
     "superpowers@claude-plugins-official": true,
     "rust-analyzer-lsp@claude-plugins-official": true
   },
+  "outputStyle": "terse",
   "effortLevel": "xhigh",
   "modelSettings": {
     "claude-opus-5-5": {
@@ -14,12 +18,8 @@
     }
   },
   "skipWorkflowUsageWarning": true,
+  "theme": "dark",
   "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true,
-  "attribution": {
-    "commit": "",
-    "pr": ""
-  },
-  "outputStyle": "terse",
-  "theme": "dark"
+  "model": "opus"
 }
