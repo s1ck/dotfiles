@@ -132,4 +132,13 @@ test_terminal_title() {
   assert_contains "_title_preexec" "$(zi "echo \$preexec_functions")" "preexec sets the title"
 }
 
+# shellcheck disable=SC2016 # expands in the stub or the shell under test
+test_gwt_fails_when_git_fails() {
+  setup_home
+  git init -q "$HOME/proj"
+  assert_eq "1 $HOME/proj" "$(cd "$HOME/proj" && zi 'git() { echo partial; return 1; }; gwt x; echo "$? $PWD"')" "gwt reports the failure"
+  assert_eq "1 $HOME/proj" "$(cd "$HOME/proj" && zi 'git() { echo partial; return 1; }; gswt x; echo "$? $PWD"')" "gswt reports the failure"
+  assert_eq "0 $HOME" "$(cd "$HOME/proj" && zi 'git() { echo noise; echo $HOME; }; gwt x; echo "$? $PWD"')" "gwt enters the last line's path"
+}
+
 run_tests

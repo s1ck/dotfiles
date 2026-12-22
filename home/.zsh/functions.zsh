@@ -71,7 +71,7 @@ _wt_branches() {
 
 # Create a new branch off the remote default branch in a sibling worktree and cd into it
 gwt() {
-  local d; d=$(git wt "$@" | tail -1) && cd "$d"
+  local out; out=$(git wt "$@") && cd "${out##*$'\n'}"
 }
 
 # Switch to an existing branch in its own worktree (reusing one if present) and cd into it.
@@ -80,7 +80,7 @@ gswt() {
   local b=${1:-$(_wt_branches | fzf --height 40% --reverse --prompt='branch> ' \
     --preview 'git log --oneline --color=always -20 {} 2>/dev/null || git log --oneline --color=always -20 origin/{}')}
   [[ -n $b ]] || return 1
-  local d; d=$(git switch-wt "$b" | tail -1) && cd "$d"
+  local out; out=$(git switch-wt "$b") && cd "${out##*$'\n'}"
 }
 
 # `gswt **<TAB>` completion
