@@ -277,9 +277,6 @@
     # Detect copies as well as renames
     renames = copies
 
-    # Remove the /a and /b prefixes from the diff view
-    noprefix = true
-
     # Use difftastis as diff tool (https://difftastic.wilfred.me.uk/)
     tool = difftastic
 

@@ -234,4 +234,11 @@ test_pair_credits_picked_authors() {
   assert_eq "$before" "$(git rev-parse HEAD)" "cancel changes nothing"
 }
 
+test_diff_output_applies() {
+  setup_repo main
+  mkdir d && echo x > d/f && git add d && git commit -qm d
+  echo y > d/f; git diff > "$HOME/p"; git checkout -q d/f
+  assert_true "git apply takes git diff output" git apply "$HOME/p"
+}
+
 run_tests
