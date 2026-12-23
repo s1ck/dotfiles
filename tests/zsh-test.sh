@@ -81,6 +81,7 @@ test_zj() {
 }
 
 test_claude_here() {
+  mk_home
   local bin="$HOME/fakebin" state="$HOME/.local/state/linear-agent/state.json"
   mkdir -p "$bin" "$HOME/agent" "$HOME/closed" "$HOME/other" "$(dirname "$state")"
   printf '#!/bin/sh\necho "claude $*"\n' > "$bin/claude"; chmod +x "$bin/claude"
