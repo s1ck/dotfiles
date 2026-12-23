@@ -80,6 +80,20 @@ test_zj() {
   assert_eq "$HOME/plain|-s plain -n dev" "$(zj_in "$HOME/plain")" "outside git uses cwd"
 }
 
+test_claude_here() {
+  local bin="$HOME/fakebin" state="$HOME/.local/state/linear-agent/state.json"
+  mkdir -p "$bin" "$HOME/agent" "$HOME/closed" "$HOME/other" "$(dirname "$state")"
+  printf '#!/bin/sh\necho "claude $*"\n' > "$bin/claude"; chmod +x "$bin/claude"
+  here() { (cd "$1" && PATH="$bin:$PATH" "$REPO/home/bin/claude-here"); }
+  rm -f "$state"
+  assert_eq "claude " "$(here "$HOME/agent")" "starts claude without linear-agent state"
+  printf '{"A-1": {"path": "%s", "session": "abc"}, "A-2": {"path": "%s", "session": null}}' \
+    "$HOME/agent" "$HOME/closed" > "$state"
+  assert_eq "claude attach abc" "$(here "$HOME/agent")" "attaches to the worktree's agent session"
+  assert_eq "claude " "$(here "$HOME/closed")" "starts claude if the agent session is gone"
+  assert_eq "claude " "$(here "$HOME/other")" "starts claude in other worktrees"
+}
+
 test_envrun() {
   command -v direnv >/dev/null || return 0
   setup_home

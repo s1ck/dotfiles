@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Open Claude for the current worktree: attach to the session that linear-agent
+# started here, if there is one, otherwise start a new one.
+state=~/.local/state/linear-agent/state.json
+if [ -f "$state" ]; then
+  id=$(jq -r --arg path "$PWD" 'first(.[] | select(.path == $path) | .session // empty)' "$state" 2>/dev/null)
+  [ -n "$id" ] && exec claude attach "$id"
+fi
+exec claude "$@"

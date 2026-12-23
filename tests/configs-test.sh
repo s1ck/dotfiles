@@ -115,7 +115,7 @@ test_zellij_dev_layout() {
   local f="$REPO/home/.config/zellij/layouts/dev.kdl"
   assert_true "dev layout exists" test -f "$f"
   local l; l=$(cat "$f" 2>/dev/null)
-  assert_true "claude pane focused, 50%" grep -qE 'size="50%" command="envrun" focus=true \{ *args "claude"' <<<"$(tr '\n' ' ' <<<"$l")"
+  assert_true "claude pane focused, 50%" grep -qE 'size="50%" command="envrun" focus=true \{ *args "claude-here"' <<<"$(tr '\n' ' ' <<<"$l")"
   assert_true "lazygit pane" grep -q 'args "lazygit"' "$f"
   assert_eq 2 "$(grep -c 'command="envrun"' <<<"$l")" "commands get the pane's direnv env"
   assert_eq 2 "$(grep -c 'size="25%"' <<<"$l")" "two 25% panes"

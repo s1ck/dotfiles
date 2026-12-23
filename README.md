@@ -93,6 +93,9 @@ Use `gwt <branch>` (new) and `gswt <branch>` (existing) to land in the
 worktree. `git wt` and `git swt` only create it and print its path; a git alias
 cannot change the shell's directory.
 
+In a worktree created by linear-agent, the claude pane attaches to the agent's
+session (`~/bin/claude-here`).
+
 `zj` reattaches if the session exists; inside zellij it opens a new tab
 instead. Claude and lazygit start through `~/bin/envrun`, so they get the
 worktree's direnv environment.
