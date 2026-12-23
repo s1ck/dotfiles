@@ -88,6 +88,14 @@ _fzf_complete_gswt() {
   _fzf_complete --prompt='branch> ' -- "$@" < <(_wt_branches)
 }
 
+# `git wtrm <TAB>`: branches checked out in linked worktrees (the first entry is the main one)
+_git-wtrm() {
+  local -a branches expl
+  branches=(${(f)"$(git worktree list --porcelain 2>/dev/null |
+    awk '/^worktree /{n++} n>1 && sub("^branch refs/heads/", "")')"})
+  (( CURRENT == 2 )) && _wanted worktrees expl 'worktree branch' compadd -a branches
+}
+
 # Pick a commit with fzf, copy its hash and show it
 fzf_log() {
   local hash

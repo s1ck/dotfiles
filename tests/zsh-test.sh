@@ -161,4 +161,30 @@ test_terminal_title_is_literal() {
   assert_eq "$(printf '\e]0;printf "a\\nb\\a" x\a' | od -An -c)" "$(zi '_title_preexec '\''printf "a\nb\a"'\''$'\''\n'\''x' | od -An -c)" "backslashes kept, newline becomes a space"
 }
 
+# Type $1, press Tab in a real interactive zsh (completion needs a terminal) and
+# print the terminal output, which has the resulting line as GOT[...].
+# shellcheck disable=SC2016 # expands in the zsh under test
+complete_line() {
+  CMD=$1 timeout 20 zsh -f -c '
+    zmodload zsh/zpty
+    zpty z "TERM=xterm zsh -i"
+    zpty -w z "PS1=READY\\>; show() { print -r -- \"GOT[\$BUFFER]\"; BUFFER=; zle accept-line }; zle -N show; bindkey ^G show"
+    zpty -r z x "*READY>*"
+    zpty -wn z "$CMD"$'\''\t\a'\''
+    zpty -r z x "*GOT\[*\]*"
+    print -r -- "$x"'
+}
+
+test_worktree_completion() {
+  setup_home
+  git init -q -b main "$HOME/proj"
+  cd "$HOME/proj" || return
+  git -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+  git worktree add -q -b feat/linked "$HOME/proj-feat-linked"
+  local cmd
+  for cmd in 'git wtrm ' 'g wtrm '; do
+    assert_contains "GOT[${cmd}feat/linked ]" "$(complete_line "$cmd")" "${cmd}<Tab> completes the only linked worktree"
+  done
+}
+
 run_tests
