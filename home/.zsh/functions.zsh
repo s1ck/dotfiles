@@ -88,6 +88,16 @@ _fzf_complete_gswt() {
   _fzf_complete --prompt='branch> ' -- "$@" < <(_wt_branches)
 }
 
+# `git swt <TAB>` and `gswt <TAB>`: local and origin branches, most recent first
+_git-swt() {
+  local -a branches expl
+  branches=(${(f)"$(_wt_branches 2>/dev/null)"})
+  (( CURRENT == 2 )) && _wanted -V branches expl 'branch' compadd -a branches
+}
+_git-switch-wt() { _git-swt "$@" }
+# git's `sl` alias sources this file in a shell without compinit
+(( $+functions[compdef] )) && compdef _git-swt gswt
+
 # `git wtrm <TAB>`: branches checked out in linked worktrees (the first entry is the main one)
 _git-wtrm() {
   local -a branches expl

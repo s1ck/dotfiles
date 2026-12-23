@@ -180,10 +180,16 @@ test_worktree_completion() {
   git init -q -b main "$HOME/proj"
   cd "$HOME/proj" || return
   git -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+  git branch other
+  git update-ref refs/remotes/origin/remote-only HEAD
   git worktree add -q -b feat/linked "$HOME/proj-feat-linked"
   local cmd
   for cmd in 'git wtrm ' 'g wtrm '; do
     assert_contains "GOT[${cmd}feat/linked ]" "$(complete_line "$cmd")" "${cmd}<Tab> completes the only linked worktree"
+  done
+  for cmd in 'git swt ' 'git switch-wt ' 'gswt '; do
+    assert_contains "GOT[${cmd}other ]" "$(complete_line "${cmd}ot")" "${cmd}<Tab> completes a local branch"
+    assert_contains "GOT[${cmd}remote-only ]" "$(complete_line "${cmd}rem")" "${cmd}<Tab> completes an origin branch"
   done
 }
 
