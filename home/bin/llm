@@ -3,7 +3,7 @@
 # at http://127.0.0.1:9931/v1. On any other machine the command runs over ssh
 # and start/stop also open/close a tunnel, so the URL is the same everywhere.
 #
-#   llm start [llama-server args]   e.g. llm start -c 131072
+#   llm start [--no-mtp] [llama-server args]   e.g. llm start -c 131072
 #   llm stop | status | logs
 set -euo pipefail
 
@@ -12,17 +12,22 @@ PORT=9931
 IMAGE=ghcr.io/ggml-org/llama.cpp:server-cuda
 MODELS="$HOME/models"
 MODEL=qwen4-35b-a3b/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+# Drafts tokens ahead: generation +61%, prompt processing -11% on a 4070 Ti.
+# Only works with this model.
+DRAFT=qwen4-35b-a3b/mtp-Qwen4-35B-A3B-Q4_K.gguf
 SOCK="${XDG_RUNTIME_DIR:-/tmp}/llm-tunnel-$HOST"
 
 healthy() { curl -fsS -m 3 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; }
 
 start() {
   if healthy; then echo "already running (llm stop first to change arguments)"; return; fi
+  local mtp=(--spec-type draft-mtp --spec-draft-n-max 3 --spec-draft-model "/models/$DRAFT")
+  if [[ "${1:-}" == --no-mtp ]]; then mtp=(); shift; fi
   docker rm -f llm >/dev/null 2>&1 || true
   # Published on localhost only: the server has no authentication.
   docker run -d --name llm --gpus all -p "127.0.0.1:$PORT:$PORT" -v "$MODELS:/models:ro" "$IMAGE" \
     -m "/models/$MODEL" --alias qwen4 --host 0.0.0.0 --port "$PORT" \
-    -c 65536 --parallel 1 --jinja "$@" >/dev/null
+    -c 65536 --parallel 1 --jinja "${mtp[@]}" "$@" >/dev/null
   echo "loading model..."
   until healthy; do
     if [[ "$(docker inspect -f '{{.State.Running}}' llm)" != true ]]; then
@@ -58,6 +63,6 @@ remote() {
 
 case "${1:-}" in
   start | stop | status | logs) ;;
-  *) echo "usage: llm start [llama-server args] | stop | status | logs" >&2; exit 2 ;;
+  *) echo "usage: llm start [--no-mtp] [llama-server args] | stop | status | logs" >&2; exit 2 ;;
 esac
 if [[ "$(hostname)" == "$HOST" ]]; then "$@"; else remote "$@"; fi
