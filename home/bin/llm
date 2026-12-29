@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Local coding model: llama.cpp in docker on the GPU machine, OpenAI-compatible
+# at http://127.0.0.1:9931/v1. On any other machine the command runs over ssh
+# and start/stop also open/close a tunnel, so the URL is the same everywhere.
+#
+#   llm start [llama-server args]   e.g. llm start -c 131072
+#   llm stop | status | logs
+set -euo pipefail
+
+HOST=${LLM_HOST:-ferris}
+PORT=9931
+IMAGE=ghcr.io/ggml-org/llama.cpp:server-cuda
+MODELS="$HOME/models"
+MODEL=qwen4-35b-a3b/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+SOCK="${XDG_RUNTIME_DIR:-/tmp}/llm-tunnel-$HOST"
+
+healthy() { curl -fsS -m 3 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; }
+
+start() {
+  if healthy; then echo "already running (llm stop first to change arguments)"; return; fi
+  docker rm -f llm >/dev/null 2>&1 || true
+  # Published on localhost only: the server has no authentication.
+  docker run -d --name llm --gpus all -p "127.0.0.1:$PORT:$PORT" -v "$MODELS:/models:ro" "$IMAGE" \
+    -m "/models/$MODEL" --alias qwen4 --host 0.0.0.0 --port "$PORT" \
+    -c 65536 --parallel 1 --jinja "$@" >/dev/null
+  echo "loading model..."
+  until healthy; do
+    if [[ "$(docker inspect -f '{{.State.Running}}' llm)" != true ]]; then
+      docker logs --tail 20 llm >&2
+      return 1
+    fi
+    sleep 1
+  done
+  echo "ready: http://127.0.0.1:$PORT/v1"
+}
+
+stop() { docker rm -f llm >/dev/null 2>&1 || true; echo stopped; }
+
+status() {
+  if healthy; then echo "running: http://127.0.0.1:$PORT/v1"; else echo "not running"; fi
+  nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader
+}
+
+logs() { docker logs -f --tail 100 llm; }
+
+tunnel_up() { ssh -S "$SOCK" -O check "$HOST" 2>/dev/null; }
+
+remote() {
+  local cmd=$1
+  # shellcheck disable=SC2029  # expand here, quoted for the remote shell
+  ssh "$HOST" "bin/llm $(printf '%q ' "$@")"
+  case $cmd in
+    start) tunnel_up || ssh -M -S "$SOCK" -fN -o ExitOnForwardFailure=yes -L "$PORT:127.0.0.1:$PORT" "$HOST" ;;
+    stop) ssh -S "$SOCK" -O exit "$HOST" 2>/dev/null || true ;;
+    status) if tunnel_up; then echo "tunnel: up"; else echo "tunnel: down"; fi ;;
+  esac
+}
+
+case "${1:-}" in
+  start | stop | status | logs) ;;
+  *) echo "usage: llm start [llama-server args] | stop | status | logs" >&2; exit 2 ;;
+esac
+if [[ "$(hostname)" == "$HOST" ]]; then "$@"; else remote "$@"; fi
